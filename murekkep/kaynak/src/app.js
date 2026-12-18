@@ -193,6 +193,7 @@ function selectNote(id) {
   openNote(n);
   setReadOnly(!!n.deletedAt);
   renderHeader();
+  if (!state.lastError) $('#save-status').textContent = state.dirty.size || state.saving ? 'Kaydediliyor…' : '✓ Kaydedildi';
   renderList();
 }
 

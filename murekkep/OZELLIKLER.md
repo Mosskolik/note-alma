@@ -51,3 +51,5 @@ Ek özellik istenmedi.
 
 Testler `kaynak/testler/` içinde (01-10 numaralı dosyalar); "01:" gibi numaralar hangi testte denendiğini gösterir.
 Ayrıca `testler/paket-acilis.js` derlenmiş programı açıp not yazar, kapatır, yeniden açar.
+Bütün testler hem Linux'ta (bulut) hem gerçek Windows'ta (GitHub Actions, windows-latest) 14/14 geçti;
+Windows'ta derlenen program ve tek dosyalık `.exe` de açılıp denendi.

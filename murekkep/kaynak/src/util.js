@@ -34,7 +34,10 @@ export function htmlToText(html) {
   if (!html) return '';
   const t = document.createElement('template');
   t.innerHTML = html;
-  t.content.querySelectorAll('li, p, div, br').forEach((n) => n.append(' '));
+  t.content.querySelectorAll('li, p, div, br, h1, h2, h3').forEach((n) => {
+    n.before(' ');
+    n.after(' ');
+  });
   return (t.content.textContent || '').replace(/\s+/g, ' ').trim();
 }
 

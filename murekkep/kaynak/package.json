@@ -1,0 +1,54 @@
+{
+  "name": "murekkep-not",
+  "version": "1.0.0",
+  "description": "Mürekkep Not - el yazısı ve metinle not alma uygulaması",
+  "main": "main.js",
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "start": "node scripts/bundle.mjs && electron .",
+    "test": "node scripts/bundle.mjs && node --test --test-concurrency=1 \"testler/*.test.js\"",
+    "dist": "node scripts/bundle.mjs --minify && electron-builder --win portable --x64"
+  },
+  "author": "Mürekkep Not",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.63.0"
+  },
+  "productName": "Murekkep Not",
+  "private": true,
+  "build": {
+    "appId": "tr.murekkep.not",
+    "productName": "Murekkep Not",
+    "directories": {
+      "output": "../dagitim",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "MurekkepNot-${version}-portable.exe"
+    }
+  }
+}

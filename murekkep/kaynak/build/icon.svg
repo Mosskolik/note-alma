@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f5560"/>
+      <stop offset="1" stop-color="#0f2a31"/>
+    </linearGradient>
+    <linearGradient id="nib" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf3df"/>
+      <stop offset="1" stop-color="#e9d8b0"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <!-- kağıt sayfa -->
+  <rect x="112" y="96" width="232" height="300" rx="22" fill="#f6efe0" transform="rotate(-8 228 246)"/>
+  <g transform="rotate(-8 228 246)" stroke="#9bb8bd" stroke-width="6" stroke-linecap="round">
+    <line x1="146" y1="170" x2="306" y2="170"/>
+    <line x1="146" y1="214" x2="296" y2="214"/>
+    <line x1="146" y1="258" x2="266" y2="258"/>
+  </g>
+  <!-- mürekkep çizgisi -->
+  <path d="M150 336 C 190 300, 220 360, 262 322 S 320 300, 336 318" fill="none" stroke="#0f2a31" stroke-width="12" stroke-linecap="round"/>
+  <!-- kalem ucu -->
+  <g transform="translate(352 300) rotate(38)">
+    <path d="M0 -150 L44 -40 L20 40 L0 70 L-20 40 L-44 -40 Z" fill="url(#nib)" stroke="#0f2a31" stroke-width="8" stroke-linejoin="round"/>
+    <line x1="0" y1="-20" x2="0" y2="62" stroke="#0f2a31" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="0" cy="-26" r="12" fill="#0f2a31"/>
+  </g>
+  <!-- amber damla -->
+  <path d="M396 96 C 372 132, 366 150, 366 162 a30 30 0 0 0 60 0 C 426 150, 420 132, 396 96 Z" fill="#e8a33d"/>
+</svg>

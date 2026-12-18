@@ -1,0 +1,4 @@
+node_modules/
+app/renderer.bundle.js
+app/pdf.worker.min.mjs
+testler/ciktilar/

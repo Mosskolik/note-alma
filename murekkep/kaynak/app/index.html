@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; connect-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Mürekkep Not</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <img src="icon.png" alt="" class="brand-logo" />
+        <div class="brand-name">Mürekkep <span>Not</span></div>
+      </div>
+      <button id="btn-new-note" class="btn-primary" title="Yeni not (Ctrl+N)">＋ Yeni not</button>
+      <button id="btn-open-pdf" class="btn-secondary" title="PDF dosyasını yeni not olarak aç">PDF aç</button>
+      <nav class="nav">
+        <button class="nav-item" data-filter="all"><span class="ico">▤</span>Tüm notlar <span class="count" id="count-all"></span></button>
+        <button class="nav-item" data-filter="fav"><span class="ico">★</span>Favoriler <span class="count" id="count-fav"></span></button>
+        <button class="nav-item" data-filter="trash"><span class="ico">🗑</span>Çöp kutusu <span class="count" id="count-trash"></span></button>
+      </nav>
+      <div class="nav-head">Klasörler <button id="btn-new-folder" class="mini" title="Yeni klasör">＋</button></div>
+      <div id="folder-list" class="nav"></div>
+      <div class="nav-head">Etiketler</div>
+      <div id="tag-list" class="nav tags"></div>
+      <div class="sidebar-foot">
+        <button id="btn-backup" class="foot-btn" title="Bütün notları tek dosyaya yedekle">Yedek al</button>
+        <button id="btn-restore" class="foot-btn" title="Yedek dosyasındaki notları geri yükle">Geri yükle</button>
+        <button id="btn-theme" class="foot-btn" title="Açık / koyu tema">Koyu tema</button>
+      </div>
+    </aside>
+
+    <section id="listpane">
+      <div class="list-top">
+        <h2 id="list-title">Tüm notlar</h2>
+        <input id="search" type="search" placeholder="Notlarda ara (Ctrl+F)" autocomplete="off" />
+        <div class="list-tools">
+          <label>Sırala
+            <select id="sort">
+              <option value="updated">Son değiştirilen</option>
+              <option value="created">Oluşturulma tarihi</option>
+              <option value="title">Başlık (A-Z)</option>
+            </select>
+          </label>
+          <button id="btn-empty-trash" class="danger-link" hidden>Çöpü boşalt</button>
+        </div>
+        <div id="trash-hint" class="hint" hidden>Çöp kutusundaki notlar 30 gün sonra kalıcı olarak silinir.</div>
+      </div>
+      <div id="note-list"></div>
+    </section>
+
+    <main id="editor-pane">
+      <div id="empty-editor" class="empty">
+        <img src="icon.png" alt="" />
+        <p>Bir not seçin ya da yeni not oluşturun.</p>
+        <button id="btn-new-note-2" class="btn-primary">＋ Yeni not</button>
+      </div>
+
+      <div id="editor" hidden>
+        <div class="ed-head">
+          <input id="note-title" placeholder="Başlık" maxlength="200" autocomplete="off" />
+          <button id="btn-fav" class="icon-btn" title="Favorilere ekle">☆</button>
+          <select id="note-folder" title="Klasör"></select>
+          <div id="note-tags" class="tags-edit">
+            <input id="tag-input" placeholder="+ etiket" maxlength="40" autocomplete="off" />
+          </div>
+          <span id="save-status" class="save-status"></span>
+          <div class="menu-wrap">
+            <button id="btn-more" class="icon-btn" title="Diğer">⋯</button>
+            <div id="more-menu" class="menu" hidden>
+              <button data-act="export-pdf">PDF olarak dışa aktar</button>
+              <button data-act="export-png">Resim (PNG) olarak dışa aktar</button>
+              <hr />
+              <button data-act="delete" class="danger">Notu çöp kutusuna taşı</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="trash-banner" class="trash-banner" hidden>
+          Bu not çöp kutusunda. <button id="btn-restore-note">Geri getir</button>
+        </div>
+
+        <div class="toolbar" id="toolbar">
+          <div class="tgroup" role="group" aria-label="Araçlar">
+            <button class="tool" data-tool="text" title="Klavye ile yaz (T)">Aa<span>Metin</span></button>
+            <button class="tool" data-tool="pen" title="Kalem (P)">✎<span>Kalem</span></button>
+            <button class="tool" data-tool="highlighter" title="Fosforlu kalem (H)">▬<span>Fosforlu</span></button>
+            <button class="tool" data-tool="eraser" title="Silgi (E)">⌫<span>Silgi</span></button>
+            <button class="tool" data-tool="select" title="Seçim (S)">⬚<span>Seçim</span></button>
+          </div>
+          <div class="tgroup" id="pen-options">
+            <div id="palette" class="palette"></div>
+            <label class="slider" title="Kalınlık"><span id="width-label">Kalınlık</span><input id="width" type="range" min="1" max="40" value="3" /></label>
+            <select id="eraser-mode" title="Silgi türü" hidden>
+              <option value="stroke">Çizgi silgisi</option>
+              <option value="area">Alan silgisi</option>
+            </select>
+          </div>
+          <div class="tgroup">
+            <button id="btn-undo" class="tbtn" title="Geri al (Ctrl+Z)">↶</button>
+            <button id="btn-redo" class="tbtn" title="Yinele (Ctrl+Y)">↷</button>
+          </div>
+          <div class="tgroup">
+            <button id="btn-image" class="tbtn" title="Resim ekle">🖼</button>
+            <button id="btn-record" class="tbtn" title="Ses kaydı">🎙</button>
+            <select id="template" title="Sayfa şablonu">
+              <option value="lined">Çizgili</option>
+              <option value="grid">Kareli</option>
+              <option value="dotted">Noktalı</option>
+              <option value="blank">Boş</option>
+            </select>
+            <button id="btn-add-page" class="tbtn" title="Sayfa ekle">＋ Sayfa</button>
+          </div>
+          <div class="tgroup zoom">
+            <button id="btn-zoom-out" class="tbtn" title="Uzaklaştır">−</button>
+            <button id="zoom-label" class="tbtn" title="%100'e dön">100%</button>
+            <button id="btn-zoom-in" class="tbtn" title="Yakınlaştır">＋</button>
+          </div>
+        </div>
+
+        <div class="toolbar text-toolbar" id="text-toolbar" hidden>
+          <button class="fmt" data-cmd="bold" title="Kalın (Ctrl+B)"><b>K</b></button>
+          <button class="fmt" data-cmd="italic" title="İtalik (Ctrl+I)"><i>İ</i></button>
+          <button class="fmt" data-cmd="underline" title="Altı çizili (Ctrl+U)"><u>A</u></button>
+          <button class="fmt" data-cmd="strikeThrough" title="Üstü çizili"><s>Ü</s></button>
+          <select id="font-size" title="Yazı boyutu">
+            <option value="">Boyut</option>
+            <option value="2">Küçük</option>
+            <option value="3">Normal</option>
+            <option value="5">Büyük</option>
+            <option value="6">Çok büyük</option>
+          </select>
+          <label class="color-pick" title="Yazı rengi">A<input type="color" id="text-color" value="#c0392b" /></label>
+          <label class="color-pick hl" title="Vurgu rengi">▮<input type="color" id="hilite-color" value="#ffe066" /></label>
+          <button class="fmt" data-cmd="insertUnorderedList" title="Madde işaretli liste">• Liste</button>
+          <button class="fmt" data-cmd="insertOrderedList" title="Numaralı liste">1. Liste</button>
+          <button class="fmt" id="btn-checklist" title="Yapılacaklar listesi">☑ Yapılacak</button>
+          <button class="fmt" data-cmd="removeFormat" title="Biçimi temizle">Temizle</button>
+        </div>
+
+        <div id="audio-bar" class="audio-bar" hidden></div>
+
+        <div id="pages-scroll">
+          <div id="pages"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div id="modal-text" class="modal-text"></div>
+      <input id="modal-input" autocomplete="off" />
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn-secondary">Vazgeç</button>
+        <button id="modal-ok" class="btn-primary">Tamam</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="renderer.bundle.js"></script>
+</body>
+</html>

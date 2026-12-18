@@ -40,11 +40,14 @@ body.dark {
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+body { color: var(--text); color-scheme: light; }
+body.dark { color-scheme: dark; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 
-#app { display: grid; grid-template-columns: 236px 300px 1fr; height: 100vh; }
+#app { display: grid; grid-template-columns: 236px 300px 1fr; grid-template-rows: minmax(0, 1fr); height: 100vh; overflow: hidden; }
+#sidebar, #listpane, #editor-pane { min-height: 0; }
 
 /* --- Kenar çubuğu --- */
 #sidebar { background: var(--sidebar); color: var(--sidebar-text); display: flex; flex-direction: column; padding: 14px 10px; overflow-y: auto; gap: 6px; }

@@ -234,6 +234,7 @@ async function newFolder() {
   if (!name || !name.trim()) return null;
   const f = addFolder(name.trim());
   refresh();
+  renderHeader();
   return f;
 }
 

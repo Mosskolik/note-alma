@@ -124,7 +124,7 @@ export function openNote(note) {
   ed.snap = serialize();
   $('#template').value = note.template;
   // Sayfa pencereye sığacak şekilde başlar.
-  const avail = $('#pages-scroll').clientWidth - 70;
+  const avail = $('#pages-scroll').clientWidth - 90; // kaydırma çubuğu için pay
   ed.zoom = clamp(Math.floor((avail / note.pages[0].w) * 100) / 100, ZOOM_MIN, 1);
   $('#zoom-label').textContent = Math.round(ed.zoom * 100) + '%';
   renderAll();
@@ -451,7 +451,7 @@ function onPointerDown(v, e) {
     };
     drawOverlay(v);
   } else if (tool === 'eraser') {
-    ed.live = { v, kind: 'erase', changed: false };
+    ed.live = { v, kind: 'erase', changed: false, last: [x, y] };
     eraseAt(v, x, y);
   } else if (tool === 'select') {
     startSelectGesture(v, x, y);
@@ -476,7 +476,12 @@ function onPointerMove(v, e) {
       if (Math.abs(last[0] - x) + Math.abs(last[1] - y) < 0.6) continue;
       pts.push([round1(x), round1(y), pressureOf(ev)]);
     } else if (L.kind === 'erase') {
-      eraseAt(v, x, y);
+      // Hızlı harekette aradaki çizgiler atlanmasın: yol boyunca sık aralıklarla sil.
+      const [lx, ly] = L.last;
+      const step = Math.max(1, ed.eraserWidth / 4);
+      const n = Math.ceil(Math.hypot(x - lx, y - ly) / step);
+      for (let k = 1; k <= n; k++) eraseAt(v, lx + ((x - lx) * k) / n, ly + ((y - ly) * k) / n);
+      L.last = [x, y];
     } else if (L.kind === 'lasso') {
       L.poly.push([x, y]);
     } else if (L.kind === 'move' || L.kind === 'resize') {

@@ -29,7 +29,7 @@ test('biçimli metin, listeler, yapılacaklar listesi, güvenli yapıştırma', 
     i.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await page.selectOption('#font-size', '5');
-  await page.click('.page .text-layer', { position: { x: 600, y: 120 } });
+  await page.focus('.page .text-layer');
   await page.keyboard.press('Control+End');
   await page.keyboard.press('Enter');
   // Madde listesi.
@@ -55,8 +55,8 @@ test('biçimli metin, listeler, yapılacaklar listesi, güvenli yapıştırma', 
   assert.strictEqual(deco, 'line-through');
 
   // Zararlı içerik yapıştırma: betik ve resim atılır, yazı kalır.
-  await page.click('.text-layer ul.checklist li:last-child', { position: { x: 200, y: 10 } });
-  await page.keyboard.press('End');
+  await page.focus('.page .text-layer');
+  await page.keyboard.press('Control+End');
   await page.evaluate(() => {
     const dt = new DataTransfer();
     const bad = '<b>yapıştırılan</b><img src=x onerror="window.__hack=1"><scr' + 'ipt>window.__hack=2</scr' + 'ipt>';

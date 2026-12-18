@@ -42,7 +42,7 @@ async function launch(dataDir) {
   // Her bilgisayarda aynı pencere boyutu (küçük ekranlı test makinelerinde de).
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0];
-    w.setContentSize(1280, 820);
+    w.setContentSize(+(process.env.TEST_W || 1280), +(process.env.TEST_H || 820));
     w.center();
   });
   await page.waitForTimeout(150);

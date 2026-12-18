@@ -1,0 +1,60 @@
+# Mürekkep Not: gerçek bir Windows makinesinde testleri çalıştırır, .exe derler,
+# derlenen programı açıp dener ve .exe'yi indirilebilir dosya (artifact) olarak koyar.
+name: Windows exe (Mürekkep Not)
+
+on:
+  push:
+    paths:
+      - 'murekkep/**'
+      - '.github/workflows/windows-exe.yml'
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: murekkep/kaynak
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: murekkep/kaynak/package-lock.json
+
+      - name: Paketleri kur
+        run: npm ci
+
+      - name: Bütün testleri Windows'ta çalıştır
+        run: npm test
+
+      - name: .exe derle (ikonuyla)
+        run: |
+          node scripts/bundle.mjs --minify
+          npx electron-builder --win portable --x64 "-c.win.signAndEditExecutable=true"
+
+      - name: Derlenen programı aç, not yaz, kapat, yeniden aç
+        run: node testler/paket-acilis.js "../dagitim/win-unpacked/Murekkep Not.exe"
+
+      - name: Tek dosyalık .exe'yi çift tıklar gibi başlat
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem ../dagitim/MurekkepNot-*-portable.exe | Select-Object -First 1
+          Write-Host "Başlatılıyor: $($exe.FullName) ($([math]::Round($exe.Length/1MB,1)) MB)"
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep -Seconds 30
+          $running = Get-Process | Where-Object { $_.ProcessName -like 'Murekkep*' }
+          $running | Format-Table ProcessName, Id, MainWindowTitle
+          if (-not ($running | Where-Object { $_.MainWindowTitle -eq 'Mürekkep Not' })) { throw 'Program penceresi açılmadı' }
+          Write-Host 'Program penceresi açıldı: Mürekkep Not'
+          $running | Stop-Process -Force
+
+      - name: .exe'yi indirilebilir dosya olarak koy
+        uses: actions/upload-artifact@v4
+        with:
+          name: MurekkepNot-Windows
+          path: murekkep/dagitim/MurekkepNot-*-portable.exe
+          retention-days: 30

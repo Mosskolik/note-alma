@@ -35,7 +35,7 @@ test('notu PDF ve PNG olarak dışa aktar', async () => {
   const { app, page, errors } = await h.launch(dir);
   await h.newNote(page);
   await page.fill('#note-title', 'Dışa aktarma denemesi');
-  await page.click('.page .text-layer');
+  await page.click('.page .text-layer', { position: { x: 200, y: 80 } });
   await page.click('.fmt[data-cmd="bold"]');
   await page.keyboard.type('BÜYÜK KALIN YAZI DENEMESİ');
   await page.click('.fmt[data-cmd="bold"]');

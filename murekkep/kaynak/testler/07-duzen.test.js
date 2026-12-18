@@ -10,7 +10,7 @@ const titles = (page) => page.$$eval('#note-list .note-card .t', (els) => els.ma
 async function makeNote(page, title, body) {
   await h.newNote(page);
   await page.fill('#note-title', title);
-  await page.click('.page .text-layer');
+  await page.click('.page .text-layer', { position: { x: 200, y: 80 } });
   await page.keyboard.type(body);
   await page.waitForTimeout(350); // liste 250 ms içinde güncellenir
 }

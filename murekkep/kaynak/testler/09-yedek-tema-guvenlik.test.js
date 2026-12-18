@@ -11,7 +11,7 @@ test('yedek al, başka bir bilgisayarda (boş veri) geri yükle; mevcut notlar s
   let { app, page, errors } = await h.launch(dirA);
   await h.newNote(page);
   await page.fill('#note-title', 'Yedeklenecek not');
-  await page.click('.page .text-layer');
+  await page.click('.page .text-layer', { position: { x: 200, y: 80 } });
   await page.keyboard.type('Bu yazı yedekte olmalı');
   await page.fill('#tag-input', 'arşiv');
   await page.keyboard.press('Enter');
@@ -62,6 +62,7 @@ test('yedek al, başka bir bilgisayarda (boş veri) geri yükle; mevcut notlar s
   assert.strictEqual(await page.$eval('.page .img-layer img', (e) => e.complete && e.naturalWidth), 256, 'resim de geri gelmeli');
   assert.strictEqual(await page.inputValue('#note-folder').then(async (v) => (await page.$eval(`#note-folder option[value="${v}"]`, (o) => o.textContent))), '📁 Okul');
   // Aynı yedeği ikinci kez yüklemek notun üzerine yazmaz, kopya ekler.
+  await page.evaluate(() => (document.getElementById('toast').textContent = ''));
   await page.click('#btn-restore');
   await h.modalOk(page);
   await page.waitForFunction(() => /1 not geri yüklendi/.test(document.getElementById('toast').textContent));
@@ -74,7 +75,7 @@ test('koyu tema açılır ve kapatıp açınca hatırlanır', async () => {
   const dir = h.tempDir('tema');
   let { app, page, errors } = await h.launch(dir);
   await h.newNote(page);
-  await page.click('.page .text-layer');
+  await page.click('.page .text-layer', { position: { x: 200, y: 80 } });
   await page.keyboard.type('Koyu temada yazı');
   await page.click('.tool[data-tool="pen"]');
   await h.drawLine(page, 0, h.line(150, 300, 600, 300));

@@ -1,6 +1,6 @@
 'use strict';
 // Mürekkep Not - ana süreç: pencere, dosya kayıtları, iletişim kutuları.
-const { app, BrowserWindow, ipcMain, dialog, protocol, shell, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, protocol, shell, session, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -209,11 +209,13 @@ async function restoreBackup(b) {
 let mainWindow = null;
 
 function createWindow() {
+  // Pencere ekrana sığacak boyutta açılır (küçük dizüstü ekranlarında taşmaz).
+  const wa = screen.getPrimaryDisplay().workAreaSize;
   mainWindow = new BrowserWindow({
-    width: 1320,
-    height: 860,
-    minWidth: 960,
-    minHeight: 620,
+    width: Math.min(1320, wa.width),
+    height: Math.min(860, wa.height),
+    minWidth: Math.min(960, wa.width),
+    minHeight: Math.min(600, wa.height),
     title: 'Mürekkep Not',
     backgroundColor: '#f6f3ec',
     icon: path.join(APP_DIR, 'icon.png'),

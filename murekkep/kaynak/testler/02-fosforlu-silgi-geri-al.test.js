@@ -54,7 +54,7 @@ test('fosforlu kalem, silgi, geri al ve yinele', async () => {
   assert.strictEqual((await h.cur(page)).pages[0].strokes.length, 3);
   // Metin yazımı da geri alınır.
   await page.click('.tool[data-tool="text"]');
-  await page.click('.page .text-layer');
+  await page.click('.page .text-layer', { position: { x: 200, y: 80 } });
   await page.keyboard.type('geri alınacak yazı');
   await page.waitForTimeout(900);
   await page.click('#btn-undo');

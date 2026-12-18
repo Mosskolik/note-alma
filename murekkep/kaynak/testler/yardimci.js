@@ -39,6 +39,13 @@ async function launch(dataDir) {
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.waitForSelector('body[data-ready="1"]', { timeout: 20000 });
+  // Her bilgisayarda aynı pencere boyutu (küçük ekranlı test makinelerinde de).
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows()[0];
+    w.setContentSize(1280, 820);
+    w.center();
+  });
+  await page.waitForTimeout(150);
   return { app, page, errors };
 }
 
@@ -96,9 +103,13 @@ async function inkStats(page, pageIndex, cls, rect) {
       const s = c.width / parseFloat(c.style.width) * window.__murekkep.ed.zoom;
       const x = Math.round(rect[0] * s), y = Math.round(rect[1] * s), w = Math.round(rect[2] * s), h = Math.round(rect[3] * s);
       const d = c.getContext('2d').getImageData(x, y, w, h).data;
-      let n = 0, a = 0;
-      for (let i = 3; i < d.length; i += 4) if (d[i] > 20) { n++; a += d[i]; }
-      return { painted: n, avgAlpha: n ? a / n : 0, scale: s };
+      let n = 0, a = 0, cov = 0;
+      for (let i = 3; i < d.length; i += 4) {
+        cov += d[i] / 255;
+        if (d[i] > 20) { n++; a += d[i]; }
+      }
+      // coverage: boyanan alan (piksel cinsinden, sayfa ölçeğine göre düzeltilmiş)
+      return { painted: n, avgAlpha: n ? a / n : 0, coverage: cov / (s * s), scale: s };
     },
     { pageIndex, cls, rect },
   );

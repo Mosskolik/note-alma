@@ -8,7 +8,7 @@ test('biçimli metin, listeler, yapılacaklar listesi, güvenli yapıştırma', 
   let { app, page, errors } = await h.launch(dir);
   await h.newNote(page);
   assert.ok(await page.isVisible('#text-toolbar'), 'yeni notta metin araç çubuğu açık olmalı');
-  await page.click('.page .text-layer');
+  await page.click('.page .text-layer', { position: { x: 200, y: 80 } });
   await page.keyboard.type('Kalın ');
   // Kalın: düğmeyle aç, yaz, kapat.
   await page.click('.fmt[data-cmd="bold"]');

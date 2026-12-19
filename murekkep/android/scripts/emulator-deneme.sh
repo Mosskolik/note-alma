@@ -37,6 +37,9 @@ for m in re.finditer(r'<node [^>]*>', xml):
     t = re.search(r' text="([^"]*)"', n); d = re.search(r' content-desc="([^"]*)"', n)
     label = (t.group(1) if t else '') + ' ' + (d.group(1) if d else '')
     if want not in label: continue
+    # Yalnız düğmeler (aynı sözcüğü içeren açıklama yazıları değil).
+    c = re.search(r' class="([^"]*)"', n)
+    if not c or 'Button' not in c.group(1): continue
     b = re.search(r'bounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"', n)
     x1, y1, x2, y2 = map(int, b.groups())
     if x1 < 0 or x2 <= x1 or y2 <= y1: continue

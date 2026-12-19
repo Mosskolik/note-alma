@@ -11,10 +11,10 @@ Biten:
   - Öykünücü iki gerçek hata buldu ve düzeltildi: eski WebView'de (Chrome 113) uygulama kodu hiç çalışmıyordu
     ("Iterator is not defined" — pdf.js legacy sürümü ve eksik özellik tamamlamaları eklendi); parmakla kaydırmadan
     sonraki "savurma" ilk karede geri kayabiliyordu.
-Yarım kalan: APK bu bulut makinesine indirilemiyor (GitHub'ın dosya deposu ağ izninde yok); APK GitHub Actions'ta
-  "MurekkepNot-Android" adıyla duruyor. Gerçek Xiaomi tablette denenmedi.
-Sıradaki adım: kullanıcı APK'yı tablete kurup Smart Pen ile denesin. İsterse APK herkese açık bir GitHub Release
-  sayfasına konabilir (onay gerekir).
+  - APK bulut makinesinde de derlendi (kişisel "note-alma" ortamında dl.google.com izniyle) ve kullanıcıya dosya olarak
+    gönderildi: dagitim/MurekkepNot-1.0.0.apk (5,7 MB, imza doğrulandı, İNTERNET izni yok).
+Yarım kalan: Gerçek Xiaomi tablette ve Smart Pen ile denenmedi.
+Sıradaki adım: kullanıcı APK'yı tablete kurup Smart Pen ile denesin; sorun olursa ne olduğunu yazsın.
 Nasıl açılır:
   - Windows: GitHub > Actions > "Windows exe (Mürekkep Not)" > son başarılı çalışma > Artifacts > MurekkepNot-Windows
     (yerel kopya: dagitim/MurekkepNot-1.0.0-portable.exe).

@@ -1,10 +1,32 @@
 # Mürekkep Not
 
-Kalemle el yazısı, klavyeyle metin, resim, PDF ve ses kaydını tek notta toplayan Windows not uygulaması.
+Kalemle el yazısı, klavyeyle metin, resim, PDF ve ses kaydını tek notta toplayan not uygulaması:
+**Windows** (`.exe`) ve **Android tablet** (`.apk`, Xiaomi tablet ve Xiaomi Smart Pen gibi kalemli tabletler için).
 Samsung Notes'un yaptığı işi örnek alır; adı, logosu, renkleri ve görünüşü kendisinindir.
 **İnternete bağlanmaz, hesap istemez; bütün notlar bilgisayarınızda kalır.**
 
-## Nasıl açılır
+## Android tablete kurulum (Xiaomi tablet + Smart Pen)
+1. `MurekkepNot-1.0.0.apk` dosyasını tablete indirin (GitHub'dan indirilen dosya `.zip` içinde gelirse, **Dosyalar**
+   uygulamasında zip'e dokunup içindeki `.apk`'yı çıkarın).
+2. `.apk` dosyasına dokunun. Tablet **"Bilinmeyen uygulamalar"** uyarısı verirse **Ayarlar**'a gidip dosyayı açtığınız
+   uygulamaya (Dosyalar ya da tarayıcı) **"Bu kaynaktan izin ver"** deyin, geri dönüp **Yükle**'ye basın.
+   Xiaomi (HyperOS/MIUI) ek bir güvenlik taraması yapabilir; **"Yine de yükle"** deyin.
+3. Uygulama Play Store dışından kurulduğu ve hata ayıklama imzalı olduğu için bu uyarılar normaldir.
+   Uygulamanın internet izni yoktur; yalnız ses kaydı için ilk kullanımda mikrofon izni ister.
+
+**Tablette kullanım:**
+- **Kalem yazar, parmak kaydırır:** Smart Pen ile yazın (bastırdıkça çizgi kalınlaşır). Parmağınızla sayfayı kaydırın;
+  **iki parmakla** açıp kapatarak yakınlaşın/uzaklaşın.
+- **Avuç içi reddi:** Kalemle yazarken elinizin ekrana değmesi bir şey çizmez ve sayfayı kaydırmaz.
+- **☝ Parmak** düğmesi (araç çubuğunda): açarsanız parmakla da yazabilirsiniz (o zaman iki parmakla kaydırılır).
+- **☰** düğmesi kenar menüyü (Yeni not, PDF aç, klasörler, yedek, tema) açar. Tablet dik tutulduğunda not listesi ve not
+  ayrı ekranlarda görünür; **←** düğmesi ya da Android **geri** tuşu listeye döner.
+- **Dışa aktarılan** PDF/PNG dosyaları ve **yedekler** tabletin **Belgeler/MurekkepNot** klasörüne yazılır
+  (aynı adda dosya varsa "Rapor (2).pdf" gibi yeni adla). Geri yüklemek için **Geri yükle**'ye basıp yedek dosyasını seçin.
+- Notlar tabletin uygulama klasöründe durur; uygulamayı **kaldırırsanız notlar da silinir** — önce **Yedek al** yapın.
+  Windows ile tablet arasında notları yedek dosyasıyla taşıyabilirsiniz (yedek dosyası iki sürümde de açılır).
+
+## Windows'ta nasıl açılır
 - `MurekkepNot-1.0.0-portable.exe` dosyasına çift tıklayın. Kurulum gerekmez; dosyayı istediğiniz klasöre koyabilirsiniz.
 - Program imzasız olduğu için Windows ilk açılışta **"Windows bilgisayarınızı korudu"** uyarısı verebilir.
   **"Ek bilgi"** yazısına, sonra **"Yine de çalıştır"** düğmesine basın. Bu uyarı bir kez çıkar.
@@ -52,7 +74,8 @@ adında arar (Ctrl+F). Sıralama: son değiştirilen, oluşturulma tarihi, başl
 **Koyu tema:** Sol alttaki **☾ Koyu tema** / **☀ Açık tema**. Seçim hatırlanır.
 
 ## Veriler nerede durur
-`%APPDATA%\Murekkep Not\veri\` klasöründe:
+Android'de: uygulamanın kendi klasöründe (`veri/notlar`, `veri/ekler`, `veri/ayarlar.json`); buluta yedeklenmez.
+Windows'ta `%APPDATA%\Murekkep Not\veri\` klasöründe:
 - `notlar\` — her not bir `.json` dosyası,
 - `ekler\` — notlara eklenen resimler, PDF'ler ve ses kayıtları,
 - `ayarlar.json` — klasörler, tema, sıralama.
@@ -66,7 +89,10 @@ Program internete hiçbir şey göndermez (dış adreslere istekler programın i
 - PDF ve resim dışa aktarmada sayfalar resim olarak yazılır (PDF'teki yazı seçilemez).
 - Word / PowerPoint olarak dışa aktarma ve not kilitleme yoktur.
 - Ses kayıtları `.webm` biçimindedir.
-- Program imzasızdır (yukarıdaki Windows uyarısına bakın).
+- Program imzasızdır (yukarıdaki Windows uyarısına bakın). Android `.apk` hata ayıklama anahtarıyla imzalıdır
+  (Play Store'da değildir).
+- Android sürümü gerçek bir Xiaomi tablette ve Smart Pen ile denenmedi; bir Android tablet öykünücüsünde kalem
+  olaylarıyla ve tarayıcıda tablet ekranı boyutunda denendi. Kalemin üstündeki tuşların ayrı bir işlevi yoktur.
 
 ## Geliştirici için
 Kod `kaynak/` klasöründe (Electron). Gerekenler: Node.js 22.
@@ -79,3 +105,14 @@ npm run dist         # Windows .exe -> ../dagitim/
 ```
 GitHub'a gönderildiğinde `.github/workflows/windows-exe.yml` gerçek bir Windows makinesinde testleri çalıştırır,
 `.exe`'yi derler, açıp dener ve indirilebilir dosya olarak koyar.
+
+Android sürümü `android/` klasöründe (Capacitor 8; ortak kod `kaynak/src/`, Android'e özgü veri köprüsü `android/src/api.js`).
+Gerekenler: Node.js 22, JDK 21, Android SDK.
+```
+cd kaynak && npm ci && cd ../android && npm ci
+npm test             # tablet testleri (Chromium, dokunmatik tablet ekranı)
+npm run apk          # android/android/app/build/outputs/apk/debug/app-debug.apk
+node scripts/ikonlar.js   # ikon ve açılış ekranını logodan yeniden üretir
+```
+`.github/workflows/android-apk.yml` testleri çalıştırır, APK'yı derler, Android 14 tablet öykünücüsüne kurup kalemle
+dener ve APK'yı indirilebilir dosya (MurekkepNot-Android) olarak koyar.

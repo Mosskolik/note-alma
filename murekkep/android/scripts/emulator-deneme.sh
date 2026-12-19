@@ -6,6 +6,13 @@ APK="$1"
 OUT="emulator-ciktilar"
 PKG="tr.murekkep.not"
 mkdir -p "$OUT"
+# Hata olursa Android sistem kaydının ilgili kısmı yazdırılır (çökme nedenini görmek için).
+on_error() {
+  echo "===== logcat (son satırlar) ====="
+  adb logcat -d -v brief | grep -iE "AndroidRuntime|FATAL|chromium|Capacitor|cr_|WebView|murekkep|ActivityManager|ActivityTaskManager|lowmemory|Process .* died|SIGSEGV|DEBUG" | tail -250 || true
+}
+trap on_error ERR
+adb logcat -c || true
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png" || true; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null || true; }

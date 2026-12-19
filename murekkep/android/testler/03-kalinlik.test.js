@@ -65,3 +65,26 @@ for (const [name, size] of [['yatay', { width: 1280, height: 800 }], ['dikey', {
     await h.close(x);
   });
 }
+
+test('son hareket olayları gelmese de çizgi kalemin kalktığı yere kadar uzanır', async () => {
+  const x = await h.launch({ width: 1280, height: 800 });
+  const { page } = x;
+  await h.newNote(page);
+  await page.tap('.tool[data-tool="pen"]');
+  // Yavaş cihaz taklidi: yalnız ilk 4 hareket gelir, kalem 400 birim ileride kalkar.
+  await page.evaluate(() => {
+    const ov = document.querySelector('.page .overlay');
+    const r = ov.getBoundingClientRect();
+    const z = window.__murekkep.ed.zoom;
+    const mk = (type, X, p) => new PointerEvent(type, { bubbles: true, pointerId: 51, pointerType: 'pen', isPrimary: true,
+      clientX: r.left + X * z, clientY: r.top + 300 * z, pressure: p, buttons: type === 'pointerup' ? 0 : 1, button: type === 'pointermove' ? -1 : 0 });
+    ov.dispatchEvent(mk('pointerdown', 100, 0.6));
+    for (const X of [105, 110, 115, 120]) ov.dispatchEvent(mk('pointermove', X, 0.6));
+    ov.dispatchEvent(mk('pointerup', 500, 0));
+  });
+  const s = (await h.cur(page)).pages[0].strokes.at(-1);
+  const xs = s.points.map((p) => p[0]);
+  assert.ok(Math.max(...xs) - Math.min(...xs) >= 399, 'çizgi kalkış noktasına kadar uzanmalı');
+  assert.ok(s.points.at(-1)[2] > 0, 'son noktanın basıncı sıfır olmamalı');
+  await h.close(x);
+});

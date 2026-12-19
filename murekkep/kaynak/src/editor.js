@@ -772,6 +772,13 @@ function onPointerUp(v, e) {
   if (!L || L.v !== v || (L.pointerId !== undefined && L.pointerId !== e.pointerId)) return;
   ed.live = null;
   if (L.kind === 'draw') {
+    // Kalemin kalktığı nokta da çizgiye eklenir: cihaz son hareket olaylarını yutarsa çizgi kısa kalmasın.
+    if (e.type === 'pointerup') {
+      const pts = L.stroke.points;
+      const last = pts[pts.length - 1];
+      const [x, y] = toPage(v, e);
+      if (Math.abs(last[0] - x) + Math.abs(last[1] - y) >= 0.6) pts.push([round1(x), round1(y), last[2]]);
+    }
     v.page.strokes.push(L.stroke);
     renderInk(v);
     drawOverlay(v);

@@ -16,6 +16,15 @@ function serve() {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (p === '/_eski-sil.mjs') {
+        res.writeHead(200, { 'content-type': 'text/javascript' });
+        return res.end(ESKI_SIL);
+      }
+      if (p === '/pdf.worker.min.mjs') {
+        // İş parçacığında da eski WebView taklidi: önce özellikler silinir, sonra worker (tamamlamalarıyla) yüklenir.
+        res.writeHead(200, { 'content-type': 'text/javascript' });
+        return res.end("import './_eski-sil.mjs';\n" + fs.readFileSync(path.join(WWW, 'pdf.worker.min.mjs'), 'utf8'));
+      }
       const file = path.normalize(path.join(WWW, p === '/' ? 'index.html' : p));
       if (!file.startsWith(WWW) || !fs.existsSync(file)) {
         res.writeHead(404);
@@ -28,6 +37,29 @@ function serve() {
   });
 }
 
+// Eski WebView'de olmayan özellikleri silen kod (sayfada ve PDF okuyucu iş parçacığında çalışır).
+const ESKI_SIL = `(() => {
+  for (const [obj, names] of [
+    [globalThis, ['Iterator', 'Float16Array']],
+    [Promise, ['withResolvers', 'try']],
+    [Array, ['fromAsync']],
+    [Object, ['groupBy']],
+    [Map, ['groupBy']],
+    [URL, ['canParse', 'parse']],
+    [RegExp, ['escape']],
+    [Math, ['sumPrecise']],
+    [Uint8Array, ['fromBase64', 'fromHex']],
+    [Uint8Array.prototype, ['toBase64', 'toHex', 'setFromBase64', 'setFromHex']],
+    [Set.prototype, ['union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom']],
+    [Map.prototype, ['getOrInsert', 'getOrInsertComputed']],
+    [WeakMap.prototype, ['getOrInsert', 'getOrInsertComputed']],
+  ]) {
+    for (const n of names) {
+      try { delete obj[n]; } catch (_) {}
+    }
+  }
+})();`;
+
 const open = [];
 
 // Tablet: yatay 1280x800, dikey 800x1280 (Xiaomi Pad sınıfı ekranların CSS boyutlarına yakın).
@@ -37,6 +69,8 @@ async function launch({ width = 1280, height = 800 } = {}) {
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
   });
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, permissions: ['microphone'] });
+  // Eski Android WebView'i taklit et (Chrome 113 civarı): yeni JavaScript özellikleri yokmuş gibi.
+  await context.addInitScript(ESKI_SIL);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

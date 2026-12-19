@@ -244,6 +244,10 @@ function pickColor(c) {
 
 export function setTool(tool) {
   if (tool !== 'select') clearSelection();
+  // Çizim aracına geçince klavyeyle yazma biter (tablette ekran klavyesi kapanır).
+  if (tool !== 'text' && document.activeElement && document.activeElement.closest && document.activeElement.closest('.text-layer')) {
+    document.activeElement.blur();
+  }
   ed.tool = tool;
   $$('.tool[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
   $('#text-toolbar').hidden = tool !== 'text' || ed.readOnly;

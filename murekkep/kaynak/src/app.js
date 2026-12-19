@@ -260,6 +260,11 @@ function newNote() {
   selectNote(n.id);
   showEditor(true);
   refresh();
+  if (document.documentElement.classList.contains('mobil')) {
+    // Tablette yeni not kalemle başlar (ekran klavyesi açılmaz).
+    setTool('pen');
+    return;
+  }
   setTool('text');
   setTimeout(() => ed.views[0] && ed.views[0].text.focus(), 0);
 }

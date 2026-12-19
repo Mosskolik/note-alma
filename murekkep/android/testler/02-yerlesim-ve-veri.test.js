@@ -41,6 +41,7 @@ test('yatay tablet: kenar menü çekmece, büyük dokunma düğmeleri', async ()
   await h.newNote(page);
   assert.ok(await page.isVisible('#listpane'));
   assert.ok(await page.isVisible('#editor'));
+  assert.strictEqual(await page.getAttribute('.tool.active', 'data-tool'), 'pen', 'tablette yeni not kalemle başlamalı');
   // Dokunmaya uygun boyutlar.
   const tb = await page.$eval('.tool[data-tool="pen"]', (b) => b.getBoundingClientRect().height);
   assert.ok(tb >= 44, 'araç düğmeleri parmakla basılacak kadar büyük olmalı: ' + tb);

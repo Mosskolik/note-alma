@@ -124,7 +124,10 @@ strokes = [s for n in notes for p in n['pages'] for s in p['strokes']]
 print('not sayısı:', len(notes), 'çizgi sayısı:', len(strokes))
 assert len(strokes) == 2, f'kalemle 2 çizgi beklenirdi (parmak çizmemeli), bulunan: {len(strokes)}'
 for s in strokes:
-    assert len(s['points']) > 5, 'çizgide yeterli nokta yok'
+    xs = [p[0] for p in s['points']]
+    print('  çizgi:', len(s['points']), 'nokta, genişlik', round(max(xs) - min(xs)), 'sayfa birimi, basınçlar', sorted(set(p[2] for p in s['points'])))
+    # Öykünücü yavaş olduğundan adb az ara nokta gönderebilir; çizginin sayfa boyunca uzaması yeterli.
+    assert len(s['points']) >= 2 and max(xs) - min(xs) > 150, 'kalem çizgisi kısa kaldı'
 print('BAŞARILI: kalem yazdı, parmak yazmadı, not kaydedildi')
 PY
 

@@ -18,6 +18,9 @@ Samsung Notes'un yaptığı işi örnek alır; adı, logosu, renkleri ve görün
 - **Kalem yazar, parmak kaydırır:** Smart Pen ile yazın (bastırdıkça çizgi kalınlaşır). Parmağınızla sayfayı kaydırın;
   **iki parmakla** açıp kapatarak yakınlaşın/uzaklaşın.
 - **Avuç içi reddi:** Kalemle yazarken elinizin ekrana değmesi bir şey çizmez ve sayfayı kaydırmaz.
+- **Kalınlık:** Araç çubuğundaki **● 30** gibi görünen düğmeye dokunun. Açılan panelde **Değer** kutusuna sayı yazın
+  (kalem 5–300, ör. **100**, **200**), ya da kaydırma çubuğu, **− / +** veya hazır değerlerle seçin. Üstteki kutuda
+  çizginin sayfada nasıl görüneceğinin **ön izlemesi** vardır. Fosforlu kalem ve silginin kalınlığı ayrı ayarlanır.
 - **☝ Parmak** düğmesi (araç çubuğunda): açarsanız parmakla da yazabilirsiniz (o zaman iki parmakla kaydırılır).
 - **☰** düğmesi kenar menüyü (Yeni not, PDF aç, klasörler, yedek, tema) açar. Tablet dik tutulduğunda not listesi ve not
   ayrı ekranlarda görünür; **←** düğmesi ya da Android **geri** tuşu listeye döner.

@@ -6,7 +6,7 @@ import {
 } from './store.js';
 import {
   ed, initEditor, openNote, closeNote, setTool, undo, redo, setZoom, rerenderTheme, clearSelection, hasSelection,
-  deleteSelection, flushText, setReadOnly, setFingerDraw, refit,
+  deleteSelection, flushText, setReadOnly, setFingerDraw, refit, setWidths, closeWidthPicker,
 } from './editor.js';
 import { exportPdf, exportPng } from './exporter.js';
 import { loadPdfFromData } from './pdf.js';
@@ -177,6 +177,7 @@ function handleBack() {
     $('#more-menu').hidden = true;
     return true;
   }
+  if (closeWidthPicker()) return true;
   if (document.body.classList.contains('single-editor')) {
     flushText();
     showEditor(false);
@@ -535,6 +536,10 @@ async function start() {
       if (typing) refreshSoon();
       else refreshSoon();
     },
+    onWidths: (w) => {
+      state.meta.settings.widths = w;
+      saveMetaSoon();
+    },
   });
 
   $('#btn-new-note').addEventListener('click', newNote);
@@ -648,6 +653,7 @@ async function start() {
   }
   applyTheme();
   setFingerDraw(!!state.meta.settings.fingerDraw);
+  setWidths(state.meta.settings.widths || {});
   refresh();
   const first = visibleNotes()[0];
   if (first) selectNote(first.id);

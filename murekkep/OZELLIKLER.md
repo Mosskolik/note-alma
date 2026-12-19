@@ -61,12 +61,13 @@ Kullanıcı isteği: "APK yap, Xiaomi tabletten Smart Pen ile kullanacağım."
 | 36 | Tablet yerleşimi ve geri tuşu | Yatayda menü ☰ çekmecesi; dikeyde tek sütun (liste ya da not); büyük dokunma düğmeleri; Android geri tuşu açık menüyü/notu kapatır; tablet döndürülünce sayfa ekrana sığar. | ek | bitti (A02: 1280x800 yatay ve 800x1280 dikey ekranda; çekmece, tek sütun, ← düğmesi, geri tuşu, döndürme denendi) |
 | 37 | Android'de dosyalar | Resim/PDF/yedek Android dosya seçicisinden seçilir; PDF/PNG/yedek **Belgeler/MurekkepNot** klasörüne yazılır, var olan dosyanın üzerine yazılmaz. | ek | bitti (A02: resim, PDF, ses kaydı eklendi, yeniden açılınca duruyordu; aynı adlı dışa aktarma "Rapor (2).pdf" oldu; yedek alındı ve geri yüklendi) |
 | 38 | İnternetsiz Android | Uygulamada İNTERNET izni yok, buluta yedekleme kapalı. | ek | bitti (öykünücüde kurulu uygulamanın izinleri okundu: İNTERNET yok) |
+| 39 | Ayrıntılı kalınlık seçici | Araç çubuğundaki kalınlık düğmesi (●  30 gibi) bir panel açar: sayı kutusuna değer yazılır (kalem 5–300, fosforlu 40–600, silgi 20–800; ör. 100, 200), kaydırma çubuğu, − / + düğmeleri, hazır değerler ve seçilen kalınlığın ekrandaki gerçek boyutta **ön izlemesi**. Her aracın değeri ayrı tutulur ve uygulama yeniden açılınca hatırlanır. | kullanıcı isteği | bitti (11: Windows'ta 200 yazıldı, ön izleme 3 px → 18 px kalınlaştı, hazır 100, +/−, sınır dışı 9999 → 300, çizilen çizgi 12 px, Esc/dışarı tıklama kapattı, yeniden açılınca değerler duruyordu; A03: yatay ve dikey tablette dokunarak açıldı, panel ekrana sığdı, düğmeler parmakla basılacak boyutta, geri tuşu paneli kapattı, kalemle çizgi 20 px) |
 
 "A01", "A02": `android/testler/` içindeki testler (Chromium'da, tablet ekranı boyutunda, dokunmatik). Öykünücü denemesi:
 `android/scripts/emulator-deneme.sh` (GitHub Actions, Android 14 "Pixel Tablet" öykünücüsü, `adb input stylus` ile gerçek kalem olayları).
 Gerçek bir Xiaomi tablette ve Smart Pen ile denenmedi; kalem tuşlarının (varsa) ayrı bir işlevi yoktur.
 
-Testler `kaynak/testler/` içinde (01-10 numaralı dosyalar); "01:" gibi numaralar hangi testte denendiğini gösterir.
+Testler `kaynak/testler/` içinde (01-11 numaralı dosyalar); "01:" gibi numaralar hangi testte denendiğini gösterir.
 Ayrıca `testler/paket-acilis.js` derlenmiş programı açıp not yazar, kapatır, yeniden açar.
 Bütün testler hem Linux'ta (bulut) hem gerçek Windows'ta (GitHub Actions, windows-latest) 14/14 geçti;
 Windows'ta derlenen program ve tek dosyalık `.exe` de açılıp denendi.

@@ -3,7 +3,7 @@ import { $, $$, el, uid, clamp, debounce, toast, askConfirm, askText } from './u
 import { sanitizeHtml } from './sanitize.js';
 import { TEXT_CSS } from './textcss.js';
 import {
-  PEN_COLORS, HL_COLORS, drawTemplate, drawStroke, strokeHit, strokeBounds, eraseArea, pointInPolygon, unionRect,
+  PEN_COLORS, HL_COLORS, displayColor, drawTemplate, drawStroke, strokeHit, strokeBounds, eraseArea, pointInPolygon, unionRect,
 } from './drawing.js';
 import { renderPdfPage, assetUrl } from './pdf.js';
 import { state, markDirty, newPage } from './store.js';
@@ -33,6 +33,7 @@ export const ed = {
   sel: null,
   recorder: null,
   onChange: () => {},
+  onWidths: () => {},
   // Dokunmatik ekran: kalem yazar, parmak kaydırır (fingerDraw açıksa tek parmak da yazar).
   fingerDraw: false,
   penDown: false,
@@ -46,19 +47,15 @@ const dpr = () => window.devicePixelRatio || 1;
 const isDark = () => document.body.classList.contains('dark');
 
 // ---------- Kurulum ----------
-export function initEditor({ onChange }) {
+export function initEditor({ onChange, onWidths }) {
   ed.onChange = onChange;
+  if (onWidths) ed.onWidths = onWidths;
   const style = document.createElement('style');
   style.textContent = TEXT_CSS;
   document.head.append(style);
 
   $$('.tool[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
-  $('#width').addEventListener('input', (e) => {
-    const v = +e.target.value;
-    if (ed.tool === 'highlighter') ed.hlWidth = v;
-    else if (ed.tool === 'eraser') ed.eraserWidth = v;
-    else ed.penWidth = v;
-  });
+  initWidthPicker();
   $('#eraser-mode').addEventListener('change', (e) => (ed.eraserMode = e.target.value));
   $('#btn-undo').addEventListener('click', undo);
   $('#btn-redo').addEventListener('click', redo);
@@ -134,6 +131,7 @@ export function openNote(note) {
   ed.zoom = fitZoom() || 1;
   ed.autoFit = true;
   $('#zoom-label').textContent = Math.round(ed.zoom * 100) + '%';
+  syncWidthUi();
   renderAll();
   renderAudioBar();
   updateUndoButtons();
@@ -240,6 +238,205 @@ function pickColor(c) {
     if (ed.tool !== 'pen') setTool('pen');
   }
   buildPalette();
+  syncWidthUi();
+}
+
+// ---------- Kalınlık seçici ----------
+// Kullanıcıya görünen değer = sayfa pikseli × 10 (ör. 30 → 3 px). Böylece 100, 200 gibi ayrıntılı sayılar seçilebilir.
+const WIDTH_SPEC = {
+  pen: { min: 5, max: 300, presets: [10, 20, 30, 50, 80, 100, 150, 200, 300], title: 'Kalem kalınlığı' },
+  highlighter: { min: 40, max: 600, presets: [60, 100, 150, 180, 250, 350, 450, 600], title: 'Fosforlu kalınlığı' },
+  eraser: { min: 20, max: 800, presets: [40, 80, 140, 200, 300, 450, 600, 800], title: 'Silgi boyutu' },
+};
+const widthKey = () => (ed.tool === 'highlighter' ? 'hlWidth' : ed.tool === 'eraser' ? 'eraserWidth' : 'penWidth');
+const widthSpec = () => WIDTH_SPEC[ed.tool === 'highlighter' || ed.tool === 'eraser' ? ed.tool : 'pen'];
+const toNum = (px) => Math.round(px * 10);
+
+export function getWidthValue() {
+  return toNum(ed[widthKey()]);
+}
+
+// Değeri (ör. 120) geçerli araca uygular; sınırlar dışındaysa en yakın sınıra çeker.
+export function setWidthValue(n) {
+  const sp = widthSpec();
+  const v = Math.round(clamp(Number.isFinite(+n) && String(n).trim() !== '' ? +n : getWidthValue(), sp.min, sp.max));
+  ed[widthKey()] = v / 10;
+  syncWidthUi();
+  ed.onWidths({ penWidth: ed.penWidth, hlWidth: ed.hlWidth, eraserWidth: ed.eraserWidth });
+  return v;
+}
+
+// Kayıtlı ayarlardan kalınlıkları geri yükler (geçersiz değerler yok sayılır).
+export function setWidths(w = {}) {
+  for (const [k, tool] of [['penWidth', 'pen'], ['hlWidth', 'highlighter'], ['eraserWidth', 'eraser']]) {
+    const sp = WIDTH_SPEC[tool];
+    const n = +w[k] * 10;
+    if (Number.isFinite(n) && n >= sp.min && n <= sp.max) ed[k] = Math.round(n) / 10;
+  }
+  syncWidthUi();
+}
+
+function initWidthPicker() {
+  const pop = $('#width-pop');
+  $('#btn-width').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (pop.hidden) openWidthPicker();
+    else closeWidthPicker();
+  });
+  pop.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', closeWidthPicker);
+  window.addEventListener('resize', () => {
+    if (!pop.hidden) placeWidthPicker();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !pop.hidden) closeWidthPicker();
+  });
+  $('#width').addEventListener('input', (e) => setWidthValue(e.target.value));
+  const num = $('#width-num');
+  num.addEventListener('input', () => {
+    // Yazarken sınırlara zorlamadan bekle; değer geçerli aralıktaysa hemen uygula ve ön izle.
+    const sp = widthSpec();
+    const v = +num.value;
+    if (num.value !== '' && v >= sp.min && v <= sp.max) setWidthValue(v);
+  });
+  num.addEventListener('change', () => setWidthValue(num.value));
+  num.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      setWidthValue(num.value);
+      num.blur();
+    }
+  });
+  const step = (dir) => {
+    const cur = getWidthValue();
+    const d = cur < 20 ? 1 : cur < 100 ? 5 : 10;
+    setWidthValue(dir > 0 ? Math.floor(cur / d) * d + d : Math.ceil(cur / d) * d - d);
+  };
+  $('#wp-minus').addEventListener('click', () => step(-1));
+  $('#wp-plus').addEventListener('click', () => step(1));
+  $('#wp-done').addEventListener('click', () => {
+    setWidthValue(num.value);
+    closeWidthPicker();
+  });
+}
+
+function openWidthPicker() {
+  const pop = $('#width-pop');
+  pop.hidden = false;
+  $('#btn-width').setAttribute('aria-expanded', 'true');
+  placeWidthPicker();
+  syncWidthUi();
+}
+
+// Paneli düğmenin altına koyar ama her zaman pencerenin içinde tutar (sağ kenarda, dar ekranda, yatay tablette).
+function placeWidthPicker() {
+  const pop = $('#width-pop');
+  const b = $('#btn-width').getBoundingClientRect();
+  const M = 8;
+  pop.style.width = '';
+  const w = Math.min(pop.offsetWidth || 300, window.innerWidth - 2 * M);
+  pop.style.width = w + 'px';
+  const h = pop.offsetHeight;
+  const left = clamp(b.left, M, window.innerWidth - w - M);
+  let top = b.bottom + 6;
+  if (top + h > window.innerHeight - M) top = Math.max(M, Math.min(b.top - h - 6, window.innerHeight - h - M));
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+
+export function closeWidthPicker() {
+  const pop = $('#width-pop');
+  if (!pop || pop.hidden) return false;
+  if (document.activeElement && pop.contains(document.activeElement)) document.activeElement.blur();
+  pop.hidden = true;
+  $('#btn-width').setAttribute('aria-expanded', 'false');
+  return true;
+}
+
+function syncWidthUi() {
+  const sp = widthSpec();
+  const n = getWidthValue();
+  const range = $('#width');
+  range.min = sp.min;
+  range.max = sp.max;
+  range.value = n;
+  const num = $('#width-num');
+  num.min = sp.min;
+  num.max = sp.max;
+  // Kullanıcı kutuya yazarken yarım kalmış sayıyı ezme.
+  if (document.activeElement !== num) num.value = n;
+  $('#width-value').textContent = n;
+  $('#wp-title').textContent = sp.title;
+  $('#wp-range').textContent = `${sp.min} – ${sp.max}`;
+  $('#btn-width').title = `${sp.title}: ${n}`;
+  const dot = $('#width-dot');
+  const d = clamp((n / 10) * ed.zoom, 2, 22);
+  dot.style.width = dot.style.height = d + 'px';
+  dot.style.background = ed.tool === 'eraser' ? 'transparent' : displayColor(ed.tool === 'highlighter' ? ed.hlColor : ed.penColor, isDark());
+  dot.style.opacity = ed.tool === 'highlighter' ? '0.55' : '1';
+  dot.classList.toggle('eraser', ed.tool === 'eraser');
+  $('#wp-presets').replaceChildren(
+    ...sp.presets.map((p) =>
+      el('button', { class: 'wp-chip' + (p === n ? ' active' : ''), text: String(p), title: `Kalınlık ${p}`, onclick: () => setWidthValue(p) }),
+    ),
+  );
+  if (!$('#width-pop').hidden) drawWidthPreview();
+}
+
+// Ön izleme, çizginin ekranda (şu anki yakınlaştırmada) görüneceği gerçek boyutta çizilir.
+function drawWidthPreview() {
+  const c = $('#width-preview');
+  const cssW = c.clientWidth || 260;
+  const cssH = c.clientHeight || 110;
+  const r = dpr();
+  if (c.width !== Math.round(cssW * r) || c.height !== Math.round(cssH * r)) {
+    c.width = Math.round(cssW * r);
+    c.height = Math.round(cssH * r);
+  }
+  const ctx = c.getContext('2d');
+  const dark = isDark();
+  ctx.setTransform(r, 0, 0, r, 0, 0);
+  ctx.fillStyle = dark ? '#1f2326' : '#ffffff';
+  ctx.fillRect(0, 0, cssW, cssH);
+  const widthPx = ed[widthKey()];
+  // Çok kalın değerler kutuya sığmazsa küçültülür ve kullanıcıya söylenir.
+  const need = (ed.tool === 'eraser' ? widthPx : widthPx * 1.8) * ed.zoom;
+  const fit = need > cssH - 12 ? (cssH - 12) / need : 1;
+  const scale = ed.zoom * fit;
+  $('#wp-note').textContent =
+    fit < 1 ? `Ön izleme sığması için %${Math.round(fit * 100)} küçültüldü.` : `Sayfada %${Math.round(ed.zoom * 100)} yakınlaştırmadaki gerçek boyut.`;
+  ctx.save();
+  ctx.scale(scale, scale);
+  const W = cssW / scale, H = cssH / scale;
+  if (ed.tool === 'eraser') {
+    // Silginin kaplayacağı alan: örnek çizginin üstünde daire.
+    drawStroke(ctx, { tool: 'pen', color: '#9aa0a6', width: 2 / scale, points: wavePoints(W, H, widthPx, false) }, dark);
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, widthPx / 2, 0, Math.PI * 2);
+    ctx.fillStyle = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
+    ctx.fill();
+    ctx.lineWidth = 1.5 / scale;
+    ctx.strokeStyle = dark ? '#e8eaed' : '#3c4043';
+    ctx.stroke();
+  } else {
+    const hl = ed.tool === 'highlighter';
+    drawStroke(ctx, { tool: hl ? 'highlighter' : 'pen', color: hl ? ed.hlColor : ed.penColor, width: widthPx, points: wavePoints(W, H, widthPx, !hl) }, dark);
+  }
+  ctx.restore();
+}
+
+// Kenarlardan pay bırakarak yatay dalgalı örnek çizgi; kalemde bastırma ortada en güçlü (gerçek yazıya benzer).
+function wavePoints(W, H, widthPx, pressure) {
+  const pad = Math.max(10, widthPx * 1.2);
+  const x0 = pad, x1 = W - pad;
+  const amp = Math.max(0, Math.min(H * 0.22, (H - widthPx * 1.8) / 2 - 4));
+  const pts = [];
+  const n = 48;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = pressure ? 0.3 + 0.4 * Math.sin(Math.PI * t) : 0.5;
+    pts.push([x0 + (x1 - x0) * t, H / 2 + Math.sin(t * Math.PI * 2) * amp, p]);
+  }
+  return pts;
 }
 
 export function setTool(tool) {
@@ -255,15 +452,9 @@ export function setTool(tool) {
   $('#pen-options').style.visibility = drawTool || tool === 'select' ? 'visible' : 'hidden';
   $('#palette').hidden = tool === 'eraser';
   $('#eraser-mode').hidden = tool !== 'eraser';
-  const w = $('#width');
-  w.parentElement.hidden = tool === 'select';
-  if (tool === 'highlighter') {
-    w.min = 6; w.max = 40; w.value = ed.hlWidth;
-  } else if (tool === 'eraser') {
-    w.min = 4; w.max = 60; w.value = ed.eraserWidth;
-  } else {
-    w.min = 1; w.max = 20; w.value = ed.penWidth;
-  }
+  $('.width-wrap').hidden = tool === 'select';
+  if (tool === 'select') closeWidthPicker();
+  syncWidthUi();
   buildPalette();
   for (const v of ed.views) applyMode(v);
 }
@@ -440,6 +631,7 @@ export function setZoom(z, anchor) {
   const ratioX = (sc.scrollLeft + ax) / Math.max(1, sc.scrollWidth);
   ed.zoom = z;
   $('#zoom-label').textContent = Math.round(z * 100) + '%';
+  syncWidthUi();
   for (const v of ed.views) {
     layoutView(v);
     if (v.page.bg.type !== 'pdf') renderBg(v);

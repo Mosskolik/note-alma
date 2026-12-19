@@ -13,6 +13,9 @@ Biten:
     sonraki "savurma" ilk karede geri kayabiliyordu.
   - APK bulut makinesinde de derlendi (kişisel "note-alma" ortamında dl.google.com izniyle) ve kullanıcıya dosya olarak
     gönderildi: dagitim/MurekkepNot-1.0.0.apk (5,7 MB, imza doğrulandı, İNTERNET izni yok).
+  - Kullanıcı isteği: kalınlık paneli (sayı ile değer, ön izleme, hazır değerler) eklendi — OZELLIKLER.md 39.
+    Testler: Windows 15/15, tablet 10/10 geçti. APK sürüm 1.1 (dagitim/MurekkepNot-1.1.0.apk), 1.0 ile aynı imza:
+    üstüne kurulunca notlar silinmez.
 Yarım kalan: Gerçek Xiaomi tablette ve Smart Pen ile denenmedi.
 Sıradaki adım: kullanıcı APK'yı tablete kurup Smart Pen ile denesin; sorun olursa ne olduğunu yazsın.
 Nasıl açılır:

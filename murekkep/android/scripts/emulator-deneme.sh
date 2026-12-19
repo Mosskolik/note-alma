@@ -67,6 +67,10 @@ PY
 }
 notes_json() { adb shell "run-as $PKG sh -c 'cat files/veri/notlar/*.json'" 2>/dev/null || true; }
 
+# Öykünücü yeni açıldı: sistem işleri yatışsın.
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+sleep 20
 adb shell wm size
 adb shell wm density
 adb install -r "$APK"

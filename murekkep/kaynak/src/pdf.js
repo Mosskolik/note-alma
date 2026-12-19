@@ -2,7 +2,8 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import { PDFDocument } from 'pdf-lib';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'app://local/pdf.worker.min.mjs';
+// Yardımcı dosya sayfanın yanındadır (Windows'ta app://local/, Android'de https://localhost/).
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.mjs', location.href).href;
 
 const docCache = new Map();
 
@@ -11,6 +12,8 @@ export async function loadPdfFromData(data) {
 }
 
 export function assetUrl(name) {
+  // Android sürümü kendi adres çözücüsünü verir; Windows sürümü app://local/__asset/ kullanır.
+  if (window.murekkepApi && window.murekkepApi.assetUrl) return window.murekkepApi.assetUrl(name);
   return 'app://local/__asset/' + encodeURIComponent(name);
 }
 

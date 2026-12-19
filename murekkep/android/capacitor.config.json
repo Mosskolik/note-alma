@@ -1,0 +1,11 @@
+{
+  "appId": "tr.murekkep.not",
+  "appName": "Mürekkep Not",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {}
+}

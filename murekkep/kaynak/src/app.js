@@ -6,7 +6,7 @@ import {
 } from './store.js';
 import {
   ed, initEditor, openNote, closeNote, setTool, undo, redo, setZoom, rerenderTheme, clearSelection, hasSelection,
-  deleteSelection, flushText, setReadOnly,
+  deleteSelection, flushText, setReadOnly, setFingerDraw, refit,
 } from './editor.js';
 import { exportPdf, exportPng } from './exporter.js';
 import { loadPdfFromData } from './pdf.js';
@@ -105,7 +105,7 @@ function renderList() {
     ...list.map((n) => {
       const snippet = noteText(n).slice(0, 140);
       const pages = n.pages.length;
-      const card = el('div', { class: 'note-card' + (n.id === currentId ? ' active' : ''), role: 'button', tabindex: '0', dataset: { id: n.id }, onclick: () => selectNote(n.id) },
+      const card = el('div', { class: 'note-card' + (n.id === currentId ? ' active' : ''), role: 'button', tabindex: '0', dataset: { id: n.id }, onclick: () => openFromList(n.id) },
         el('div', { class: 't', text: noteTitle(n) }),
         n.favorite ? el('span', { class: 'star', title: 'Favori', text: '★' }) : null,
         snippet ? el('div', { class: 's', text: snippet }) : null,
@@ -139,8 +139,52 @@ const refreshSoon = debounce(refresh, 250);
 function setView(type, id = null) {
   view.type = type;
   view.id = id;
+  closeDrawer();
+  showEditor(false);
   refresh();
 }
+
+// ---------- Tablet yerleşimi: çekmece ve tek sütun ----------
+function closeDrawer() {
+  document.body.classList.remove('drawer-open');
+  $('#drawer-backdrop').hidden = true;
+}
+
+function toggleDrawer() {
+  const open = !document.body.classList.contains('drawer-open');
+  document.body.classList.add('drawer-anim');
+  document.body.classList.toggle('drawer-open', open);
+  $('#drawer-backdrop').hidden = !open;
+}
+
+// Dar ekranda (dikey tablet) not açıkken liste gizlenir; geri tuşu listeye döner.
+function showEditor(on) {
+  document.body.classList.toggle('single-editor', !!on && !!currentId);
+  if (on) refit();
+}
+
+// Android geri tuşu: açık pencereyi, menüyü ya da notu kapatır. Kapatacak bir şey yoksa false döner.
+function handleBack() {
+  if (!$('#modal').hidden) {
+    $('#modal-cancel').click();
+    return true;
+  }
+  if (document.body.classList.contains('drawer-open')) {
+    closeDrawer();
+    return true;
+  }
+  if (!$('#more-menu').hidden) {
+    $('#more-menu').hidden = true;
+    return true;
+  }
+  if (document.body.classList.contains('single-editor')) {
+    flushText();
+    showEditor(false);
+    return true;
+  }
+  return false;
+}
+window.__murekkepBack = handleBack;
 
 // ---------- Düzenleyici başlığı ----------
 function renderHeader() {
@@ -177,6 +221,11 @@ function renderHeader() {
   $$('.tag-chip button', box).forEach((b) => (b.hidden = trashed));
 }
 
+function openFromList(id) {
+  selectNote(id);
+  showEditor(true);
+}
+
 function selectNote(id) {
   if (id === currentId) return;
   flushText();
@@ -187,6 +236,7 @@ function selectNote(id) {
   $('#more-menu').hidden = true;
   if (!n) {
     closeNote();
+    showEditor(false);
     renderList();
     return;
   }
@@ -206,7 +256,9 @@ function newNote() {
   if (view.type === 'trash') setView('all');
   markDirty(n);
   currentId = null;
+  closeDrawer();
   selectNote(n.id);
+  showEditor(true);
   refresh();
   setTool('text');
   setTimeout(() => ed.views[0] && ed.views[0].text.focus(), 0);
@@ -338,7 +390,9 @@ async function openPdf() {
   markDirty(n);
   if (view.type === 'trash' || view.type === 'fav' || view.type === 'tag') setView('all');
   currentId = null;
+  closeDrawer();
   selectNote(n.id);
+  showEditor(true);
   refresh();
   setTool('pen');
   toast(`PDF açıldı (${pages.length} sayfa). Kalemle üzerine yazabilirsiniz.`);
@@ -496,6 +550,15 @@ async function start() {
   $('#btn-backup').addEventListener('click', backup);
   $('#btn-restore').addEventListener('click', restore);
   $('#btn-theme').addEventListener('click', toggleTheme);
+  $('#btn-drawer').addEventListener('click', toggleDrawer);
+  $('#drawer-backdrop').addEventListener('click', closeDrawer);
+  $('#btn-back').addEventListener('click', handleBack);
+  $('#btn-finger').addEventListener('click', () => {
+    setFingerDraw(!ed.fingerDraw);
+    state.meta.settings.fingerDraw = ed.fingerDraw;
+    saveMetaSoon();
+    toast(ed.fingerDraw ? 'Parmakla yazma açık: tek parmak da yazar, iki parmak kaydırır.' : 'Parmakla yazma kapalı: kalem yazar, parmak kaydırır.');
+  });
 
   $('#note-title').addEventListener('input', (e) => {
     const n = state.notes.get(currentId);
@@ -564,6 +627,7 @@ async function start() {
     if (n) restoreNote(n);
   });
   document.addEventListener('keydown', onKey);
+  window.addEventListener('resize', debounce(refit, 200));
   window.addEventListener('beforeunload', () => flushText());
 
   api.onFlush(async () => {
@@ -578,6 +642,7 @@ async function start() {
     toast('Notlar yüklenemedi: ' + (e.message || e), true);
   }
   applyTheme();
+  setFingerDraw(!!state.meta.settings.fingerDraw);
   refresh();
   const first = visibleNotes()[0];
   if (first) selectNote(first.id);

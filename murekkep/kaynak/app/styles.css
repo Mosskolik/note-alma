@@ -189,3 +189,51 @@ body.dark .trash-banner { background: #3a1f1c; color: #f2c0bb; }
 .modal .btn-primary.danger { background: var(--danger); }
 .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #1b2b2f; color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,0.25); max-width: 70vw; }
 .toast.error { background: var(--danger); }
+
+/* ---------- Tablet / telefon (Android sürümü html.mobil sınıfını ekler) ---------- */
+.only-narrow, .only-single, .only-touch { display: none !important; }
+#drawer-backdrop { display: none; }
+.list-head { display: flex; align-items: center; gap: 6px; }
+
+html.mobil, html.mobil body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+html.mobil body { -webkit-user-select: none; user-select: none; }
+html.mobil input, html.mobil textarea, html.mobil .text-layer, html.mobil [contenteditable] { -webkit-user-select: text; user-select: text; }
+html.mobil #app { height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+html.mobil .only-touch { display: flex !important; }
+
+/* Dokunmaya uygun büyük düğmeler */
+html.mobil .tool { min-width: 56px; min-height: 48px; justify-content: center; }
+html.mobil .tbtn { min-height: 44px; min-width: 44px; padding: 8px 12px; font-size: 17px; }
+html.mobil .icon-btn { min-height: 44px; min-width: 44px; font-size: 22px; }
+html.mobil .nav-item { padding-top: 11px; padding-bottom: 11px; }
+html.mobil .palette button, html.mobil .swatch { width: 30px; height: 30px; }
+html.mobil select, html.mobil input[type=search], html.mobil #note-title { min-height: 40px; font-size: 16px; }
+html.mobil .note-item { padding-top: 12px; padding-bottom: 12px; }
+html.mobil .ed-head { flex-wrap: wrap; row-gap: 6px; }
+html.mobil .toolbar { row-gap: 4px; }
+html.mobil input[type=range] { height: 32px; }
+
+/* Orta genişlik: kenar menü çekmece olur */
+@media (max-width: 1500px) {
+  html.mobil #app { grid-template-columns: 300px 1fr; }
+  html.mobil .only-narrow { display: inline-flex !important; align-items: center; justify-content: center; }
+  html.mobil #sidebar {
+    position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: 280px; max-width: 85vw;
+    padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-105%); box-shadow: 4px 0 24px rgba(0,0,0,.25);
+  }
+  html.mobil body.drawer-anim #sidebar { transition: transform .2s ease; }
+  html.mobil body.drawer-open #sidebar { transform: none; }
+  html.mobil body.drawer-open #drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.35); }
+}
+
+/* Dar ekran (dikey tablet): tek sütun, liste ya da not */
+@media (max-width: 900px) {
+  html.mobil #app { grid-template-columns: 1fr; }
+  html.mobil .only-single { display: inline-flex !important; align-items: center; justify-content: center; }
+  html.mobil #listpane { border-right: 0; }
+  html.mobil body:not(.single-editor) #editor-pane { display: none; }
+  html.mobil body.single-editor #listpane { display: none; }
+  html.mobil .tool span { font-size: 10px; }
+  html.mobil #note-title { flex: 1 1 200px; }
+}

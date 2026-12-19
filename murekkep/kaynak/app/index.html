@@ -2,12 +2,14 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; connect-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>Mürekkep Not</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app">
+    <div id="drawer-backdrop" hidden></div>
     <aside id="sidebar">
       <div class="brand">
         <img src="icon.png" alt="" class="brand-logo" />
@@ -33,7 +35,10 @@
 
     <section id="listpane">
       <div class="list-top">
-        <h2 id="list-title">Tüm notlar</h2>
+        <div class="list-head">
+          <button id="btn-drawer" class="icon-btn only-narrow" title="Menü">☰</button>
+          <h2 id="list-title">Tüm notlar</h2>
+        </div>
         <input id="search" type="search" placeholder="Notlarda ara (Ctrl+F)" autocomplete="off" />
         <div class="list-tools">
           <label>Sırala
@@ -59,6 +64,7 @@
 
       <div id="editor" hidden>
         <div class="ed-head">
+          <button id="btn-back" class="icon-btn only-single" title="Not listesine dön">←</button>
           <input id="note-title" placeholder="Başlık" maxlength="200" autocomplete="off" />
           <button id="btn-fav" class="icon-btn" title="Favorilere ekle">☆</button>
           <select id="note-folder" title="Klasör"></select>
@@ -88,6 +94,7 @@
             <button class="tool" data-tool="highlighter" title="Fosforlu kalem (H)">▬<span>Fosforlu</span></button>
             <button class="tool" data-tool="eraser" title="Silgi (E)">⌫<span>Silgi</span></button>
             <button class="tool" data-tool="select" title="Seçim (S)">⬚<span>Seçim</span></button>
+            <button id="btn-finger" class="tool only-touch" title="Parmakla yazma kapalı (kalem yazar, parmak kaydırır)">☝<span>Parmak</span></button>
           </div>
           <div class="tgroup" id="pen-options">
             <div id="palette" class="palette"></div>

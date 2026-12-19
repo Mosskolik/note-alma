@@ -1,0 +1,25 @@
+{
+  "name": "murekkep-not-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mürekkep Not - Android (tablet ve kalem) sürümü",
+  "license": "MIT",
+  "scripts": {
+    "web": "node scripts/build-web.mjs",
+    "sync": "node scripts/build-web.mjs && npx cap sync android",
+    "test": "node scripts/build-web.mjs && node --test --test-concurrency=1 \"testler/*.test.js\"",
+    "apk": "node scripts/build-web.mjs && npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.63.0"
+  }
+}

@@ -33,6 +33,13 @@ export const ed = {
   sel: null,
   recorder: null,
   onChange: () => {},
+  // Dokunmatik ekran: kalem yazar, parmak kaydırır (fingerDraw açıksa tek parmak da yazar).
+  fingerDraw: false,
+  penDown: false,
+  lastPen: -Infinity,
+  touches: new Map(),
+  nav: null,
+  fling: 0,
 };
 
 const dpr = () => window.devicePixelRatio || 1;
@@ -45,7 +52,7 @@ export function initEditor({ onChange }) {
   style.textContent = TEXT_CSS;
   document.head.append(style);
 
-  $$('.tool').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  $$('.tool[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
   $('#width').addEventListener('input', (e) => {
     const v = +e.target.value;
     if (ed.tool === 'highlighter') ed.hlWidth = v;
@@ -124,8 +131,8 @@ export function openNote(note) {
   ed.snap = serialize();
   $('#template').value = note.template;
   // Sayfa pencereye sığacak şekilde başlar.
-  const avail = $('#pages-scroll').clientWidth - 90; // kaydırma çubuğu için pay
-  ed.zoom = clamp(Math.floor((avail / note.pages[0].w) * 100) / 100, ZOOM_MIN, 1);
+  ed.zoom = fitZoom() || 1;
+  ed.autoFit = true;
   $('#zoom-label').textContent = Math.round(ed.zoom * 100) + '%';
   renderAll();
   renderAudioBar();
@@ -238,7 +245,7 @@ function pickColor(c) {
 export function setTool(tool) {
   if (tool !== 'select') clearSelection();
   ed.tool = tool;
-  $$('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
+  $$('.tool[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
   $('#text-toolbar').hidden = tool !== 'text' || ed.readOnly;
   const drawTool = tool === 'pen' || tool === 'highlighter' || tool === 'eraser';
   $('#pen-options').style.visibility = drawTool || tool === 'select' ? 'visible' : 'hidden';
@@ -309,17 +316,23 @@ function buildPageView(page, index) {
   return v;
 }
 
+const MAX_CANVAS_PX = 6e6;
+
 function layoutView(v) {
   const z = ed.zoom;
   const W = v.page.w * z;
   const H = v.page.h * z;
   v.wrap.style.width = W + 'px';
   v.wrap.style.height = H + 'px';
+  // Tablette bellek sınırlı: çok yakınlaşınca tuval çözünürlüğü sınırlanır (yaklaşık 6 milyon piksel).
+  const k = Math.min(dpr(), Math.sqrt(MAX_CANVAS_PX / (W * H)));
+  v.k = k;
   for (const c of [v.bg, v.ink, v.overlay]) {
     c.style.width = W + 'px';
     c.style.height = H + 'px';
-    c.width = Math.round(W * dpr());
-    c.height = Math.round(H * dpr());
+    c.width = Math.round(W * k);
+    c.height = Math.round(H * k);
+    c._s = z * k;
   }
   for (const d of [v.imgLayer, v.textWrap]) {
     d.style.width = v.page.w + 'px';
@@ -334,7 +347,7 @@ function ctxFor(canvas) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const s = ed.zoom * dpr();
+  const s = canvas._s || ed.zoom * dpr();
   ctx.setTransform(s, 0, 0, s, 0, 0);
   return ctx;
 }
@@ -346,7 +359,7 @@ function renderBg(v) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, v.page.w, v.page.h);
     const token = (v.bgToken = Math.random());
-    renderPdfPage(bg.asset, bg.index, v.bg, v.page.w * ed.zoom, v.page.h * ed.zoom, dpr())
+    renderPdfPage(bg.asset, bg.index, v.bg, v.page.w * ed.zoom, v.page.h * ed.zoom, v.k || dpr())
       .then(() => {
         if (v.bgToken !== token) return;
       })
@@ -393,12 +406,34 @@ const rerenderPdfSoon = debounce(() => {
   for (const v of ed.views) if (v.page.bg.type === 'pdf') renderBg(v);
 }, 150);
 
-export function setZoom(z) {
+function fitZoom() {
+  const w = $('#pages-scroll').clientWidth;
+  if (!w || !ed.note) return 0; // düzenleyici görünmüyor (dar ekranda liste açık)
+  const avail = w - 90; // kaydırma çubuğu için pay
+  return clamp(Math.floor((avail / ed.note.pages[0].w) * 100) / 100, ZOOM_MIN, 1);
+}
+
+// Düzenleyici görünür olunca ya da ekran döndürülünce, kullanıcı elle yakınlaştırmadıysa sayfayı genişliğe sığdırır.
+export function refit() {
+  if (!ed.note || !ed.autoFit) return;
+  const z = fitZoom();
+  if (z && z !== ed.zoom) {
+    setZoom(z);
+    ed.autoFit = true;
+  }
+}
+
+export function setZoom(z, anchor) {
+  ed.autoFit = false;
   z = clamp(Math.round(z * 100) / 100, ZOOM_MIN, ZOOM_MAX);
-  if (!ed.note) return;
+  if (!ed.note || z === ed.zoom) return;
   const sc = $('#pages-scroll');
-  const ratioY = (sc.scrollTop + sc.clientHeight / 2) / Math.max(1, sc.scrollHeight);
-  const ratioX = (sc.scrollLeft + sc.clientWidth / 2) / Math.max(1, sc.scrollWidth);
+  // anchor: ekrandaki bu nokta (iki parmağın ortası) yakınlaştırmadan sonra da aynı yerde kalır.
+  const sr = sc.getBoundingClientRect();
+  const ax = anchor ? anchor.x - sr.left : sc.clientWidth / 2;
+  const ay = anchor ? anchor.y - sr.top : sc.clientHeight / 2;
+  const ratioY = (sc.scrollTop + ay) / Math.max(1, sc.scrollHeight);
+  const ratioX = (sc.scrollLeft + ax) / Math.max(1, sc.scrollWidth);
   ed.zoom = z;
   $('#zoom-label').textContent = Math.round(z * 100) + '%';
   for (const v of ed.views) {
@@ -413,8 +448,8 @@ export function setZoom(z) {
     drawOverlay(v);
   }
   rerenderPdfSoon();
-  sc.scrollTop = ratioY * sc.scrollHeight - sc.clientHeight / 2;
-  sc.scrollLeft = ratioX * sc.scrollWidth - sc.clientWidth / 2;
+  sc.scrollTop = ratioY * sc.scrollHeight - ay;
+  sc.scrollLeft = ratioX * sc.scrollWidth - ax;
 }
 
 // ---------- Kalem / silgi / seçim ----------
@@ -434,10 +469,26 @@ function onPointerDown(v, e) {
   if (!ed.note || ed.readOnly) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
-  try {
-    v.overlay.setPointerCapture(e.pointerId);
-  } catch (_) {
-    /* yapay olaylarda yakalama yapılamaz */
+  if (e.pointerType === 'pen') {
+    ed.penDown = true;
+    ed.lastPen = performance.now();
+    stopFling();
+  }
+  if (e.pointerType === 'touch') {
+    // Avuç içi reddi: kalem ekrana değerken ya da hemen sonrasında parmak/avuç dokunuşu yok sayılır.
+    if (isPalmTime()) return;
+    stopFling();
+    capture(v, e);
+    ed.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const fingerWrites = ed.fingerDraw && ed.touches.size === 1 && !ed.nav;
+    if (!fingerWrites) {
+      // İkinci parmak geldiyse parmakla başlanan çizgi iptal edilir; iki parmak kaydırır/yakınlaştırır.
+      if (ed.live && ed.live.touch) cancelLive();
+      startNav();
+      return;
+    }
+  } else {
+    capture(v, e);
   }
   const [x, y] = toPage(v, e);
   // Kalemin arka ucu (silgi düğmesi) silgi gibi çalışır.
@@ -456,11 +507,28 @@ function onPointerDown(v, e) {
   } else if (tool === 'select') {
     startSelectGesture(v, x, y);
   }
+  if (ed.live) {
+    ed.live.pointerId = e.pointerId;
+    ed.live.touch = e.pointerType === 'touch';
+  }
+}
+
+function capture(v, e) {
+  try {
+    v.overlay.setPointerCapture(e.pointerId);
+  } catch (_) {
+    /* yapay olaylarda yakalama yapılamaz */
+  }
 }
 
 function onPointerMove(v, e) {
+  if (e.pointerType === 'pen') ed.lastPen = performance.now(); // kalem ekranın üstünde gezinirken de
+  if (e.pointerType === 'touch' && ed.touches.has(e.pointerId) && ed.nav) {
+    navMove(e);
+    return;
+  }
   const L = ed.live;
-  if (!L || L.v !== v) {
+  if (!L || L.v !== v || (L.pointerId !== undefined && L.pointerId !== e.pointerId)) {
     if (ed.tool === 'eraser' && !ed.readOnly) {
       const [x, y] = toPage(v, e);
       drawOverlay(v, { eraser: [x, y] });
@@ -493,8 +561,19 @@ function onPointerMove(v, e) {
 }
 
 function onPointerUp(v, e) {
+  if (e.pointerType === 'pen') {
+    ed.penDown = false;
+    ed.lastPen = performance.now();
+  }
+  if (e.pointerType === 'touch' && ed.touches.has(e.pointerId)) {
+    ed.touches.delete(e.pointerId);
+    if (ed.nav) {
+      navEnd();
+      return;
+    }
+  }
   const L = ed.live;
-  if (!L || L.v !== v) return;
+  if (!L || L.v !== v || (L.pointerId !== undefined && L.pointerId !== e.pointerId)) return;
   ed.live = null;
   if (L.kind === 'draw') {
     v.page.strokes.push(L.stroke);
@@ -510,6 +589,120 @@ function onPointerUp(v, e) {
     if (L.moved) commit();
     drawOverlay(v);
     showSelBar();
+  }
+}
+
+// ---------- Dokunmatik gezinme ----------
+const PALM_MS = 700;
+
+function isPalmTime() {
+  return ed.penDown || performance.now() - ed.lastPen < PALM_MS;
+}
+
+function cancelLive() {
+  const L = ed.live;
+  ed.live = null;
+  if (!L) return;
+  if (L.kind === 'erase' && L.changed) commit();
+  if ((L.kind === 'move' || L.kind === 'resize') && L.moved) commit();
+  drawOverlay(L.v);
+}
+
+function touchPoints() {
+  return [...ed.touches.values()];
+}
+
+function midOf(pts) {
+  const x = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+  const y = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+  return { x, y };
+}
+
+function startNav() {
+  const pts = touchPoints();
+  ed.nav = {
+    zoom: ed.zoom,
+    dist: pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0,
+    last: midOf(pts),
+    t: performance.now(),
+    vx: 0,
+    vy: 0,
+  };
+}
+
+// Yakınlaştırma her karede bir kez uygulanır; parmak kalkınca bekleyen değer hemen uygulanır.
+let zoomFrame = 0;
+let pendingZoom = null;
+function flushZoom() {
+  if (zoomFrame) cancelAnimationFrame(zoomFrame);
+  zoomFrame = 0;
+  const pz = pendingZoom;
+  pendingZoom = null;
+  if (pz) setZoom(pz.z, pz.mid);
+}
+
+function navMove(e) {
+  ed.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const N = ed.nav;
+  const pts = touchPoints();
+  const mid = midOf(pts);
+  const sc = $('#pages-scroll');
+  if (pts.length >= 2 && N.dist > 10) {
+    pendingZoom = { z: N.zoom * (Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) / N.dist), mid };
+    if (!zoomFrame) zoomFrame = requestAnimationFrame(flushZoom);
+  }
+  const dx = mid.x - N.last.x;
+  const dy = mid.y - N.last.y;
+  sc.scrollLeft -= dx;
+  sc.scrollTop -= dy;
+  const now = performance.now();
+  const dt = Math.max(1, now - N.t);
+  N.vx = 0.8 * (dx / dt) + 0.2 * N.vx;
+  N.vy = 0.8 * (dy / dt) + 0.2 * N.vy;
+  N.t = now;
+  N.last = mid;
+}
+
+function navEnd() {
+  flushZoom();
+  const N = ed.nav;
+  if (ed.touches.size > 0) {
+    startNav(); // kalan parmaklarla devam
+    return;
+  }
+  ed.nav = null;
+  // Parmak kaldırılınca sayfa biraz daha kayar (savurma).
+  // Hız sınırlanır (en çok 4 piksel/ms); çok hızlı yapay hareketler sayfayı uçurmasın.
+  const MAXV = 4;
+  let vx = clamp(N.vx, -MAXV, MAXV), vy = clamp(N.vy, -MAXV, MAXV);
+  if (performance.now() - N.t > 80 || Math.hypot(vx, vy) < 0.15) return;
+  const sc = $('#pages-scroll');
+  let last = performance.now();
+  const step = (now) => {
+    // Karenin zaman damgası bırakma anından önce olabilir: geri kaymasın diye negatif süre sayılmaz.
+    const dt = Math.min(50, Math.max(0, now - last));
+    last = Math.max(last, now);
+    sc.scrollLeft -= vx * dt;
+    sc.scrollTop -= vy * dt;
+    const k = Math.pow(0.995, dt);
+    vx *= k;
+    vy *= k;
+    ed.fling = Math.hypot(vx, vy) > 0.02 ? requestAnimationFrame(step) : 0;
+  };
+  ed.fling = requestAnimationFrame(step);
+}
+
+function stopFling() {
+  if (ed.fling) cancelAnimationFrame(ed.fling);
+  ed.fling = 0;
+}
+
+export function setFingerDraw(on) {
+  ed.fingerDraw = !!on;
+  const b = $('#btn-finger');
+  if (b) {
+    b.classList.toggle('active', ed.fingerDraw);
+    b.title = ed.fingerDraw ? 'Parmakla yazma açık (parmak da çizer; iki parmak kaydırır)' : 'Parmakla yazma kapalı (kalem yazar, parmak kaydırır)';
   }
 }
 

@@ -1,13 +1,24 @@
-Tarih: 2026-12-18
-Ortam: bulut (Linux; Windows denemesi GitHub Actions'taki gerçek Windows makinesinde)
-Biten: OZELLIKLER.md'deki 25 çekirdek özelliğin hepsi "bitti"; her biri kaynak/testler/ içindeki Playwright testleriyle
-  programı gerçekten açıp kullanarak denendi (14 test, Linux'ta ve Windows'ta 14/14 geçti).
-  - Kapatıp açınca not duruyor: 01 numaralı test (ve 05-09'un hepsi) programı kapatıp yeniden açıp kontrol ediyor.
-  - Derlenmiş program: testler/paket-acilis.js Windows'ta "Murekkep Not.exe"yi açıp not yazdı, kapattı, yeniden açtı: BAŞARILI.
-  - Tek dosyalık .exe Windows'ta başlatıldı, "Mürekkep Not" penceresi açıldı.
-Yarım kalan: yok. Çekirdek olmayan (istenmeyen) Samsung özellikleri OZELLIKLER.md'de 26-30 numarada, nedenleriyle.
-Sıradaki adım: kullanıcı .exe'yi kendi Windows bilgisayarında açıp denesin; istek olursa yeni özellik (ör. not kilitleme).
-Nasıl açılır: dagitim/MurekkepNot-1.0.0-portable.exe (bulut makinesinde, git'e eklenmez) ya da GitHub'da
-  Actions > "Windows exe (Mürekkep Not)" > son başarılı çalışma > Artifacts > MurekkepNot-Windows (zip içinde .exe).
-Nasıl derlenir: cd kaynak && npm ci && npm run dist   (Linux'ta ikon gömmek için Wine gerekir; yoksa ikon gömülmez)
-Nasıl test edilir: cd kaynak && npm test   (Linux'ta: xvfb-run -a npm test)
+Tarih: 2026-12-19
+Ortam: bulut (Linux). Windows denemesi GitHub Actions'taki gerçek Windows makinesinde; Android denemesi GitHub Actions'ta
+  Android 14 "Pixel Tablet" öykünücüsünde (bulut makinesinden Android SDK indirilemiyor: dl.google.com kapalı).
+Biten:
+  - Windows: OZELLIKLER.md'deki 25 çekirdek özellik; 14 test Linux'ta ve Windows'ta 14/14 geçti; derlenen .exe açılıp denendi.
+  - Android tablet (kullanıcının yeni isteği: Xiaomi tablet + Smart Pen): OZELLIKLER.md 31-38 bitti.
+    * android/testler/: 8 tablet testi (Chromium, 1280x800 ve 800x1280 dokunmatik ekran, eski WebView taklidi) 8/8 geçti.
+    * GitHub Actions: APK derlendi; öykünücüye kuruldu; İNTERNET izni yok; açıldı; "Yeni not"a dokunuldu;
+      adb ile gerçek kalem (stylus) hareketi 2 çizgi çizdi, parmak hareketi çizgi çizmedi; not diske kaydedildi;
+      uygulama kapatılıp açılınca not duruyordu.
+  - Öykünücü iki gerçek hata buldu ve düzeltildi: eski WebView'de (Chrome 113) uygulama kodu hiç çalışmıyordu
+    ("Iterator is not defined" — pdf.js legacy sürümü ve eksik özellik tamamlamaları eklendi); parmakla kaydırmadan
+    sonraki "savurma" ilk karede geri kayabiliyordu.
+Yarım kalan: APK bu bulut makinesine indirilemiyor (GitHub'ın dosya deposu ağ izninde yok); APK GitHub Actions'ta
+  "MurekkepNot-Android" adıyla duruyor. Gerçek Xiaomi tablette denenmedi.
+Sıradaki adım: kullanıcı APK'yı tablete kurup Smart Pen ile denesin. İsterse APK herkese açık bir GitHub Release
+  sayfasına konabilir (onay gerekir).
+Nasıl açılır:
+  - Windows: GitHub > Actions > "Windows exe (Mürekkep Not)" > son başarılı çalışma > Artifacts > MurekkepNot-Windows
+    (yerel kopya: dagitim/MurekkepNot-1.0.0-portable.exe).
+  - Android: GitHub > Actions > "Android apk (Mürekkep Not)" > son başarılı çalışma > Artifacts > MurekkepNot-Android
+    (zip içinde MurekkepNot-1.0.0.apk). Kurulum adımları BENIOKU.md'de.
+Nasıl derlenir: Windows: cd kaynak && npm ci && npm run dist | Android: cd android && npm ci && npm run apk (JDK 21 + Android SDK)
+Nasıl test edilir: cd kaynak && xvfb-run -a npm test | cd android && npm test | öykünücü: android/scripts/emulator-deneme.sh

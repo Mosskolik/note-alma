@@ -84,14 +84,21 @@ shot "1-acilis"
 state
 
 echo "Açılış ekranındaki yazılar:"; labels | head -60
-read X Y < <(center_of "Yeni not")
-echo "Yeni not düğmesine dokunuluyor: $X $Y"
-adb shell input tap "$X" "$Y"
-sleep 3
+# Uygulama tam hazır olmadan gelen dokunuş boşa gidebilir: not açılana kadar en çok 3 kez dokunulur.
+for try in 1 2 3; do
+  sleep 3
+  dump
+  if center_of "Kalem" >/dev/null; then break; fi
+  if ! read X Y < <(center_of "Yeni not"); then break; fi
+  echo "Yeni not düğmesine dokunuluyor ($try. deneme): $X $Y"
+  adb shell input tap "$X" "$Y"
+  sleep 3
+  dump
+  if center_of "Kalem" >/dev/null; then break; fi
+done
 shot "1b-yeni-not"
 state
-echo "--- dokunmadan sonraki uygulama kayıtları:"; applog | tail -80
-dump; echo "Yeni not açıldıktan sonra ekrandaki yazılar:"; labels | head -80
+echo "Yeni not açıldıktan sonra ekrandaki yazılar:"; labels | head -80
 wait_for_text "Kalem"
 read X Y < <(center_of "Kalem")
 adb shell input tap "$X" "$Y"

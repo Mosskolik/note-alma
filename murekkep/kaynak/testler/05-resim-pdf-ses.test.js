@@ -36,6 +36,7 @@ test('resim ekle, taşı; PDF aç ve üzerine yaz; ses kaydı ekle', async () =>
   const im = n.pages[0].images[0];
   assert.match(im.asset, /\.png$/);
   assert.ok(fs.existsSync(path.join(dir, 'veri', 'ekler', im.asset)), 'resim dosyası veri klasörüne kopyalanmalı');
+  await page.waitForFunction(() => { const e = document.querySelector('.page .img-layer img'); return e.complete && e.naturalWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
   const loaded = await page.$eval('.page .img-layer img', (e) => e.complete && e.naturalWidth);
   assert.strictEqual(loaded, 256, 'resim ekranda yüklenmeli');
   assert.strictEqual(await page.getAttribute('.tool.active', 'data-tool'), 'select');

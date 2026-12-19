@@ -9,7 +9,17 @@ mkdir -p "$OUT"
 # Hata olursa Android sistem kaydının ilgili kısmı yazdırılır (çökme nedenini görmek için).
 on_error() {
   echo "===== logcat (son satırlar) ====="
-  adb logcat -d -v brief | grep -iE "AndroidRuntime|FATAL|chromium|Capacitor|cr_|WebView|murekkep|ActivityManager|ActivityTaskManager|lowmemory|Process .* died|SIGSEGV|DEBUG" | tail -250 || true
+  applog | tail -150
+}
+# Yalnız bizim uygulamayla ilgili kayıtlar (başka uygulamaların gürültüsü olmadan).
+applog() {
+  adb logcat -d -v brief Capacitor:V Capacitor/Console:V Capacitor/Plugin:V chromium:V cr_AwContents:V \
+    ActivityTaskManager:I ActivityManager:I AndroidRuntime:E DEBUG:V libc:V WindowManager:W '*:S' 2>/dev/null \
+    | grep -vE "freezing|unfroze|AppsFilter" || true
+}
+state() {
+  echo "--- durum: pid=$(adb shell pidof $PKG || echo YOK)"
+  adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -3 || true
 }
 trap on_error ERR
 adb logcat -c || true
@@ -67,6 +77,7 @@ if grep -q "android.permission.INTERNET" "$OUT/izinler.txt"; then echo "HATA: uy
 adb shell am start -W -n "$PKG/.MainActivity"
 wait_for_text "Yeni not"
 shot "1-acilis"
+state
 
 echo "Açılış ekranındaki yazılar:"; labels | head -60
 read X Y < <(center_of "Yeni not")
@@ -74,6 +85,8 @@ echo "Yeni not düğmesine dokunuluyor: $X $Y"
 adb shell input tap "$X" "$Y"
 sleep 3
 shot "1b-yeni-not"
+state
+echo "--- dokunmadan sonraki uygulama kayıtları:"; applog | tail -80
 dump; echo "Yeni not açıldıktan sonra ekrandaki yazılar:"; labels | head -80
 wait_for_text "Kalem"
 read X Y < <(center_of "Kalem")

@@ -59,6 +59,8 @@ test('yedek al, başka bir bilgisayarda (boş veri) geri yükle; mevcut notlar s
   assert.deepStrictEqual(await page.$$eval('#folder-list .nav-item .name', (e) => e.map((x) => x.textContent)), ['Okul']);
   await page.click('#note-list .note-card:has-text("Yedeklenecek")');
   assert.strictEqual(await page.textContent('.page .text-layer'), 'Bu yazı yedekte olmalı');
+  // Resmin yüklenmesi beklenir (yavaş makinelerde tıklamadan hemen sonra henüz yüklenmemiş olabilir).
+  await page.waitForFunction(() => { const e = document.querySelector('.page .img-layer img'); return e && e.complete && e.naturalWidth > 0; }, null, { timeout: 10000 }).catch(() => {});
   assert.strictEqual(await page.$eval('.page .img-layer img', (e) => e.complete && e.naturalWidth), 256, 'resim de geri gelmeli');
   assert.strictEqual(await page.inputValue('#note-folder').then(async (v) => (await page.$eval(`#note-folder option[value="${v}"]`, (o) => o.textContent))), '📁 Okul');
   // Aynı yedeği ikinci kez yüklemek notun üzerine yazmaz, kopya ekler.

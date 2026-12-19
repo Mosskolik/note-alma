@@ -33,7 +33,20 @@ wait_for_text() {
     if center_of "$1" >/dev/null; then return 0; fi
     sleep 2
   done
-  echo "Ekranda bulunamadı: $1"; shot "bulunamadi"; return 1
+  echo "Ekranda bulunamadı: $1"; shot "bulunamadi"; labels; return 1
+}
+# Ekrandaki bütün yazıları ve konumlarını kayda yazar (hata ayıklamak için).
+labels() {
+  python3 - "$OUT/ui.xml" <<'PY'
+import re, sys
+xml = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>', xml):
+    n = m.group(0)
+    t = re.search(r' text="([^"]*)"', n); d = re.search(r' content-desc="([^"]*)"', n); c = re.search(r' class="([^"]*)"', n)
+    b = re.search(r'bounds="([^"]*)"', n)
+    if (t and t.group(1)) or (d and d.group(1)):
+        print('  ', c.group(1) if c else '', repr(t.group(1) if t else ''), repr(d.group(1) if d else ''), b.group(1) if b else '')
+PY
 }
 notes_json() { adb shell "run-as $PKG sh -c 'cat files/veri/notlar/*.json'" 2>/dev/null || true; }
 
@@ -48,8 +61,13 @@ adb shell am start -W -n "$PKG/.MainActivity"
 wait_for_text "Yeni not"
 shot "1-acilis"
 
+echo "Açılış ekranındaki yazılar:"; labels | head -60
 read X Y < <(center_of "Yeni not")
+echo "Yeni not düğmesine dokunuluyor: $X $Y"
 adb shell input tap "$X" "$Y"
+sleep 3
+shot "1b-yeni-not"
+dump; echo "Yeni not açıldıktan sonra ekrandaki yazılar:"; labels | head -80
 wait_for_text "Kalem"
 read X Y < <(center_of "Kalem")
 adb shell input tap "$X" "$Y"

@@ -9,7 +9,8 @@ Kaynaklar (Samsung'un resmi destek sayfaları; sayfalar bu ortamdan açılamadı
 - https://en.wikipedia.org/wiki/Samsung_Notes (Windows sürümü, Microsoft Store)
 
 Orijinalin platformu: birkaçı (Android telefon/tablet ve Windows; Windows sürümü Microsoft Store'dan)
-Bizim uygulamamız: **Mürekkep Not** - Windows `.exe` (Electron). İnternet ve hesap gerektirmez, veriler bilgisayarda kalır, arayüz Türkçe.
+Bizim uygulamamız: **Mürekkep Not** - Windows `.exe` (Electron) ve Android tablet `.apk` (Capacitor; Xiaomi tablet + Xiaomi Smart Pen için).
+İnternet ve hesap gerektirmez, veriler cihazda kalır, arayüz Türkçe. İki sürüm aynı kodu (`kaynak/src/`) kullanır; aşağıdaki 1-25 numaralı özelliklerin hepsi Android'de de vardır.
 
 | # | Özellik | Nasıl çalışıyor (tek cümle) | Öncelik | Durum |
 |---|---------|-----------------------------|---------|-------|
@@ -47,7 +48,23 @@ Bizim uygulamamız: **Mürekkep Not** - Windows `.exe` (Electron). İnternet ve 
 Öncelik: çekirdek (bu olmadan o uygulama olmaz) / ek (kullanıcının istediği) / ikincil / sonraya
 Durum: yapılacak / yapılıyor / bitti (nasıl denendi) / yapılamaz (neden)
 
-Ek özellik istenmedi.
+## Android tablet sürümü (kullanıcının sonradan istediği)
+Kullanıcı isteği: "APK yap, Xiaomi tabletten Smart Pen ile kullanacağım."
+
+| # | Özellik | Nasıl çalışıyor (tek cümle) | Öncelik | Durum |
+|---|---------|-----------------------------|---------|-------|
+| 31 | Android .apk | Aynı uygulama Android tablette kurulup çalışır; notlar tabletin uygulama klasöründe durur. | ek | bitti (GitHub Actions: APK derlendi; tablet öykünücüsünde kuruldu, açıldı, kapatıp açınca not duruyor — aşağıya bkz.) |
+| 32 | Kalem yazar, parmak kaydırır | Smart Pen basınçla yazar; parmak sayfayı kaydırır (bırakınca biraz daha kayar), yazı bozulmaz. | ek | bitti (A01: kalemin basıncı kaydedildi, parmakla sürükleme çizgi çizmedi ve sayfayı kaydırdı; öykünücüde gerçek stylus ve dokunma hareketleriyle denendi) |
+| 33 | Avuç içi reddi | Kalem ekrana değerken ve kalktıktan sonraki 0,7 saniye içinde avuç/parmak dokunuşu yok sayılır. | ek | bitti (A01: kalemle yazarken avuç ekranda kaydı; çizgi kesilmedi, sayfa kaymadı, ekstra çizgi oluşmadı) |
+| 34 | İki parmakla yakınlaştırma | İki parmağı açıp kapatarak yakınlaşıp uzaklaşılır; parmakların arasındaki yer sabit kalır. | ek | bitti (A01: %100 → %250, parmak ortasındaki nokta yerinde kaldı; uzaklaştırma çalıştı; tablet belleği için tuval en çok 6 milyon piksel) |
+| 35 | Parmakla yazma düğmesi | ☝ Parmak düğmesi açılınca tek parmak da yazar, iki parmak kaydırır; ayar hatırlanır. | ek | bitti (A01: tek parmak çizdi, ikinci parmak gelince yarım çizgi iptal oldu, yeniden açılışta ayar duruyordu) |
+| 36 | Tablet yerleşimi ve geri tuşu | Yatayda menü ☰ çekmecesi; dikeyde tek sütun (liste ya da not); büyük dokunma düğmeleri; Android geri tuşu açık menüyü/notu kapatır; tablet döndürülünce sayfa ekrana sığar. | ek | bitti (A02: 1280x800 yatay ve 800x1280 dikey ekranda; çekmece, tek sütun, ← düğmesi, geri tuşu, döndürme denendi) |
+| 37 | Android'de dosyalar | Resim/PDF/yedek Android dosya seçicisinden seçilir; PDF/PNG/yedek **Belgeler/MurekkepNot** klasörüne yazılır, var olan dosyanın üzerine yazılmaz. | ek | bitti (A02: resim, PDF, ses kaydı eklendi, yeniden açılınca duruyordu; aynı adlı dışa aktarma "Rapor (2).pdf" oldu; yedek alındı ve geri yüklendi) |
+| 38 | İnternetsiz Android | Uygulamada İNTERNET izni yok, buluta yedekleme kapalı. | ek | bitti (öykünücüde kurulu uygulamanın izinleri okundu: İNTERNET yok) |
+
+"A01", "A02": `android/testler/` içindeki testler (Chromium'da, tablet ekranı boyutunda, dokunmatik). Öykünücü denemesi:
+`android/scripts/emulator-deneme.sh` (GitHub Actions, Android 14 "Pixel Tablet" öykünücüsü, `adb input stylus` ile gerçek kalem olayları).
+Gerçek bir Xiaomi tablette ve Smart Pen ile denenmedi; kalem tuşlarının (varsa) ayrı bir işlevi yoktur.
 
 Testler `kaynak/testler/` içinde (01-10 numaralı dosyalar); "01:" gibi numaralar hangi testte denendiğini gösterir.
 Ayrıca `testler/paket-acilis.js` derlenmiş programı açıp not yazar, kapatır, yeniden açar.
